@@ -1,5 +1,5 @@
--- Wishlist queue position is Andy's: it records where the client stands in his
--- sourcing queue for that piece. Clients can add, edit and remove their own
+-- Wishlist queue position is Andy's: it records where the client stands in
+-- Bureau Twelve's sourcing queue for that piece. Clients can add, edit and remove their own
 -- wishes, but cannot set or change the queue position.
 create or replace function public.guard_wishlist_write()
 returns trigger language plpgsql set search_path = public
