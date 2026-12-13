@@ -90,3 +90,26 @@ export interface Recommendation {
   responded_at: string | null;
   created_at: string;
 }
+
+export interface ContactRequest {
+  id: string;
+  client_id: string;
+  type: ContactType;
+  message: string;
+  watch_id: string | null;
+  status: ContactStatus;
+  created_at: string;
+}
+
+export const CONTACT_TYPE_LABEL: Record<ContactType, string> = {
+  question: "Question",
+  cash_offer: "Cash offer request",
+  trade: "Trade discussion",
+  inventory_interest: "Interest in a piece",
+};
+
+export const CONTACT_STATUS_LABEL: Record<ContactStatus, string> = {
+  new: "Received",
+  in_progress: "Andy is on it",
+  closed: "Resolved",
+};
