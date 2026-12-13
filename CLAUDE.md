@@ -98,6 +98,14 @@ Then: two-client security walkthrough with Andy.
 `supabase/seed.sql` creates two fictional clients (password `Fictional-Client-2026`):
 Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete them before real clients are invited.
 
+## Live Supabase project
+- Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
+- URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
+- Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
+  tighten_function_access. Seed applied. Privacy test 53/53 on the live project.
+- To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
+  of begin/rollback + select (the abort undoes everything and the message carries the result).
+
 ## Setting up Supabase (for Andy)
 1. Run `supabase/migrations/*.sql` in order in the Supabase SQL editor, then `supabase/seed.sql`, then `supabase/tests/rls_check.sql`.
 2. Create Andy's own login in Authentication > Users, then promote it:
