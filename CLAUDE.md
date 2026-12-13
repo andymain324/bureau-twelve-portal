@@ -62,9 +62,13 @@ contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`,
 Phase 1 (current) — build one screen at a time, stop after each for Andy's review:
 1. Client "My Collection" — watches, photo, latest valuation + date, history, documents, signal selector, total value header. ✅ built
 2. Client "My Wishlist" — view, add, remove (with confirm). Queue position is admin-set (guard trigger) and hidden from clients until Phase 3. ✅ built
-3. Client "Selected For Me" — recommendations with Andy's note; Interested / Pass.
-4. Client "Contact Andy" — ask a question / request a cash offer / discuss a trade.
-5. Admin dashboard — all clients; edit collection, valuations, wishlist; add recommendations; see contact requests.
+3. Client "Selected For Me" — recommendations with Andy's note; Interested / Pass (changeable). ✅ built
+4. Client "Contact Andy" — ask a question / request a cash offer / discuss a trade; shows their recent notes + status. ✅ built
+5. Admin dashboard — `/admin` client list (tier, member no., value, open requests); `/admin/clients/[id]` edit profile +
+   private notes, watches (incl. serial/purchase price), valuations, photo/document uploads, wishlist (incl. queue
+   position), recommendations (with photo), request status; `/admin/requests` all requests. ✅ built
+   Uploads go browser → Supabase Storage directly (avoids server body limits), then a server action records the row.
+   New client logins are created by Andy in Supabase (Authentication → Users → Add user); in-app invites come later.
 Then: two-client security walkthrough with Andy.
 
 ### Later phases (Andy's plan, Dec 11 2026; all 10 "edge ideas" approved). Build only when Andy says go.

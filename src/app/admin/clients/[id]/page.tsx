@@ -1,0 +1,338 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import * as A from "@/app/admin/actions";
+import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
+import { FileUploader } from "@/components/admin/FileUploader";
+import { RecommendationForm } from "@/components/admin/RecommendationForm";
+import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
+import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
+import { collectionTotal, latestValuation, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
+import { formatDate, formatMoney } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+import {
+  CONTACT_TYPE_LABEL,
+  PRIORITY_LABEL,
+  SIGNAL_LABEL,
+  TIER_LABEL,
+  type ContactRequest,
+  type Profile,
+  type Recommendation,
+  type WatchWithDetails,
+  type WishlistItem,
+} from "@/lib/types";
+
+type Private = { watch_id: string; serial: string | null; purchase_price: number | null };
+
+function WatchFields({ w, p }: { w?: WatchWithDetails; p?: Private }) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-3">
+      <Field label="Brand *" name="brand" defaultValue={w?.brand} required />
+      <Field label="Model *" name="model" defaultValue={w?.model} required />
+      <Field label="Reference" name="reference" defaultValue={w?.reference} />
+      <Field label="Year" name="year" type="number" defaultValue={w?.year} />
+      <Field label="Purchase date" name="purchase_date" type="date" defaultValue={w?.purchase_date} />
+      <Field label="Condition" name="condition" defaultValue={w?.condition} />
+      <Field label="Serial · admin only" name="serial" defaultValue={p?.serial} />
+      <Field label="Purchase price · admin only" name="purchase_price" defaultValue={p?.purchase_price} placeholder="USD" />
+    </div>
+  );
+}
+
+function WishFields({ w }: { w?: WishlistItem }) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-3">
+      <Field label="Brand *" name="brand" defaultValue={w?.brand} required />
+      <Field label="Model *" name="model" defaultValue={w?.model} required />
+      <Field label="Reference" name="reference" defaultValue={w?.reference} />
+      <Field label="Target budget" name="target_budget" defaultValue={w?.target_budget} placeholder="USD" />
+      <label className="block">
+        <span className="eyebrow">Priority</span>
+        <select name="priority" defaultValue={w?.priority ?? 2} className={adminInput}>
+          <option value={1}>High</option>
+          <option value={2}>Medium</option>
+          <option value={3}>Low</option>
+        </select>
+      </label>
+      <Field label="Queue position · admin" name="queue_position" type="number" defaultValue={w?.queue_position} />
+      <TextArea label="Notes" name="notes" defaultValue={w?.notes} rows={2} className="sm:col-span-3" />
+    </div>
+  );
+}
+
+export default async function AdminClientPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const supabase = await createClient();
+
+  const { data: profileRow } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
+  if (!profileRow) notFound();
+  const c = profileRow as Profile;
+
+  const [{ data: noteRow }, { data: watchRows }, { data: wishRows }, { data: recRows }, { data: reqRows }] = await Promise.all([
+    supabase.from("client_notes").select("notes").eq("client_id", id).maybeSingle(),
+    supabase.from("watches").select(WATCH_SELECT).eq("client_id", id).order("created_at"),
+    supabase.from("wishlist_items").select("*").eq("client_id", id).order("priority").order("created_at"),
+    supabase.from("recommendations").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+    supabase.from("contact_requests").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+  ]);
+  const watches = (watchRows ?? []) as WatchWithDetails[];
+  const wishes = (wishRows ?? []) as WishlistItem[];
+  const recs = (recRows ?? []) as Recommendation[];
+  const reqs = (reqRows ?? []) as ContactRequest[];
+  const { data: privRows } = watches.length
+    ? await supabase.from("watch_private").select("*").in("watch_id", watches.map((w) => w.id))
+    : { data: [] };
+  const priv = new Map(((privRows ?? []) as Private[]).map((p) => [p.watch_id, p]));
+  const urls = await signFileUrls(supabase, watches.flatMap((w) => w.watch_files.map((f) => f.storage_path)));
+  const recUrls = await signFileUrls(supabase, recs.map((r) => r.photo_path).filter((p): p is string => !!p), "recommendation-photos");
+  const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
+  const firstName = c.full_name.split(" ")[0];
+  const { total } = collectionTotal(watches);
+
+  return (
+    <div className="space-y-10">
+      <div>
+        <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-forest-900">← All clients</Link>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <div className="eyebrow">
+              {TIER_LABEL[c.tier]}
+              {c.member_number != null && <> · No. {String(c.member_number).padStart(3, "0")}</>} · since {formatDate(c.member_since)}
+            </div>
+            <h1 className="mt-1 text-5xl text-forest-900">{c.full_name || c.email}</h1>
+            <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
+          </div>
+          <div className="text-right">
+            <div className="eyebrow">Estimated collection value</div>
+            <div className="mt-1 font-serif text-4xl tabular-nums text-forest-900">{formatMoney(total)}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Requests first: they are what needs attention */}
+      <Panel title="Contact requests" aside={<span className="text-xs text-ink-soft">{reqs.filter((r) => r.status !== "closed").length} open</span>}>
+        {reqs.length === 0 ? (
+          <p className="text-sm text-ink-soft">None yet.</p>
+        ) : (
+          <ul className="divide-y divide-brass-500/20">
+            {reqs.map((r) => (
+              <li key={r.id} className="grid gap-3 py-4 md:grid-cols-[12rem_1fr_auto] md:gap-6">
+                <div>
+                  <div className="text-sm text-forest-900">{CONTACT_TYPE_LABEL[r.type]}</div>
+                  <div className="text-xs text-ink-soft">{formatDate(r.created_at)}</div>
+                </div>
+                <div className="text-sm">
+                  {r.watch_id && <div className="eyebrow">{watchName.get(r.watch_id)}</div>}
+                  <p className="mt-1 whitespace-pre-line">{r.message}</p>
+                </div>
+                <RequestStatusForm clientId={id} id={r.id} status={r.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel title="Collection" aside={<span className="text-xs text-ink-soft">{watches.length} pieces</span>}>
+        <div className="space-y-10">
+          {watches.map((w) => {
+            const p = priv.get(w.id);
+            const latest = latestValuation(w.valuations);
+            const history = sortedValuations(w.valuations).reverse();
+            return (
+              <article key={w.id} className="border-b hairline pb-10 last:border-0 last:pb-0">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="eyebrow">{w.brand}</div>
+                    <h3 className="text-2xl text-forest-900">{w.model}</h3>
+                    <p className="text-sm text-ink-soft">
+                      {[w.reference && `Ref. ${w.reference}`, w.year, w.condition].filter(Boolean).join(" · ")}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-soft">
+                      Serial {p?.serial ?? "—"} · Bought {formatDate(w.purchase_date)} for {formatMoney(p?.purchase_price)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-serif text-2xl tabular-nums text-forest-900">{formatMoney(latest?.estimated_value)}</div>
+                    <div className="text-xs text-ink-soft">{latest ? formatDate(latest.valued_on) : "No valuation"}</div>
+                    <div className="mt-2 inline-block border hairline px-3 py-1 text-[0.62rem] tracking-[0.2em] uppercase text-brass-600">
+                      Client says: {SIGNAL_LABEL[w.signals?.status ?? "keep"]}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6 grid gap-8 lg:grid-cols-2">
+                  <div>
+                    <h4 className="eyebrow mb-3">Valuations</h4>
+                    <ul className="space-y-2 text-sm">
+                      {history.map((v) => (
+                        <li key={v.id} className="flex items-baseline justify-between gap-3">
+                          <span className="text-ink-soft">{formatDate(v.valued_on)}</span>
+                          <span className="flex-1 truncate font-serif italic text-ink-soft">{v.note}</span>
+                          <span className="tabular-nums">{formatMoney(v.estimated_value)}</span>
+                          <ConfirmDelete action={A.deleteValuation.bind(null, id, v.id)} label="×" question="Delete this valuation?" />
+                        </li>
+                      ))}
+                    </ul>
+                    <form action={A.addValuation.bind(null, id, w.id)} className="mt-4 grid items-end gap-4 sm:grid-cols-[1fr_1fr_2fr_auto]">
+                      <Field label="New estimate" name="estimated_value" required placeholder="USD" />
+                      <Field label="Date" name="valued_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+                      <Field label="Note to client" name="note" />
+                      <SaveButton>Add</SaveButton>
+                    </form>
+                  </div>
+                  <div>
+                    <h4 className="eyebrow mb-3">Photos &amp; documents</h4>
+                    {w.watch_files.length === 0 ? (
+                      <p className="text-sm text-ink-soft">None yet.</p>
+                    ) : (
+                      <ul className="space-y-2 text-sm">
+                        {w.watch_files.map((f) => (
+                          <li key={f.id} className="flex items-center justify-between gap-3">
+                            <span className="flex items-center gap-3">
+                              {f.kind === "photo" && urls.get(f.storage_path) && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={urls.get(f.storage_path)} alt="" className="h-10 w-10 border hairline object-cover" />
+                              )}
+                              <a href={urls.get(f.storage_path)} target="_blank" rel="noreferrer" className="border-b border-brass-400/40">
+                                {f.label}
+                              </a>
+                              <span className="text-xs text-ink-soft">{f.kind}</span>
+                            </span>
+                            <ConfirmDelete action={A.deleteWatchFile.bind(null, id, f.id)} label="Remove" question="Remove this file?" />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="mt-4">
+                      <FileUploader clientId={id} watchId={w.id} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex flex-wrap items-start justify-between gap-6">
+                  <Disclosure summary="Edit details">
+                    <form action={A.updateWatch.bind(null, id, w.id)} className="space-y-5">
+                      <WatchFields w={w} p={p} />
+                      <SaveButton>Save watch</SaveButton>
+                    </form>
+                  </Disclosure>
+                  <ConfirmDelete
+                    action={A.deleteWatch.bind(null, id, w.id)}
+                    label="Delete watch"
+                    question={`Delete the ${w.brand} ${w.model}, its valuations and files?`}
+                  />
+                </div>
+              </article>
+            );
+          })}
+          <Disclosure summary="+ Add a watch">
+            <form action={A.addWatch.bind(null, id)} className="space-y-5">
+              <WatchFields />
+              <SaveButton>Add watch</SaveButton>
+            </form>
+          </Disclosure>
+        </div>
+      </Panel>
+
+      <div className="grid gap-10 xl:grid-cols-2">
+        <Panel title="Wishlist">
+          <ul className="space-y-6">
+            {wishes.map((w) => (
+              <li key={w.id} className="border-b hairline pb-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="eyebrow">{w.brand}</div>
+                    <div className="font-serif text-xl text-forest-900">{w.model}</div>
+                    <div className="text-xs text-ink-soft">
+                      {[w.reference && `Ref. ${w.reference}`, `${PRIORITY_LABEL[w.priority]} priority`, w.queue_position != null && `Queue #${w.queue_position}`]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                    {w.notes && <p className="mt-1 font-serif italic text-ink-soft">{w.notes}</p>}
+                  </div>
+                  <div className="text-right font-serif text-lg tabular-nums">{formatMoney(w.target_budget)}</div>
+                </div>
+                <div className="mt-3 flex items-start justify-between gap-4">
+                  <Disclosure summary="Edit">
+                    <form action={A.updateWishlistItem.bind(null, id, w.id)} className="space-y-4">
+                      <WishFields w={w} />
+                      <SaveButton />
+                    </form>
+                  </Disclosure>
+                  <ConfirmDelete action={A.deleteWishlistItem.bind(null, id, w.id)} label="Delete" question="Delete this wish?" />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6">
+            <Disclosure summary="+ Add to their wishlist">
+              <form action={A.addWishlistItem.bind(null, id)} className="space-y-4">
+                <WishFields />
+                <SaveButton>Add</SaveButton>
+              </form>
+            </Disclosure>
+          </div>
+        </Panel>
+
+        <Panel title="Profile & private notes">
+          <form action={A.updateClientProfile.bind(null, id)} className="space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Full name" name="full_name" defaultValue={c.full_name} />
+              <Field label="Phone" name="phone" defaultValue={c.phone} />
+              <label className="block">
+                <span className="eyebrow">Tier</span>
+                <select name="tier" defaultValue={c.tier} className={adminInput}>
+                  <option value="client">Client</option>
+                  <option value="collector">Collector</option>
+                  <option value="the_twelve">The Twelve</option>
+                </select>
+              </label>
+              <Field label="Member number" name="member_number" type="number" defaultValue={c.member_number} />
+              <Field label="Member since" name="member_since" type="date" defaultValue={c.member_since} />
+            </div>
+            <TextArea label="Preferences (client can see)" name="preferences" defaultValue={c.preferences} rows={3} />
+            <TextArea label="Private notes (only you see these)" name="private_notes" defaultValue={noteRow?.notes} rows={3} />
+            <SaveButton>Save profile</SaveButton>
+          </form>
+        </Panel>
+      </div>
+
+      <Panel title="Selected For Me">
+        <div className="grid gap-10 lg:grid-cols-2">
+          <div>
+            <h3 className="eyebrow mb-4">New recommendation for {firstName || "this client"}</h3>
+            <RecommendationForm clientId={id} firstName={firstName} />
+          </div>
+          <div>
+            <h3 className="eyebrow mb-4">Sent</h3>
+            {recs.length === 0 ? (
+              <p className="text-sm text-ink-soft">Nothing sent yet.</p>
+            ) : (
+              <ul className="space-y-5">
+                {recs.map((r) => (
+                  <li key={r.id} className="flex gap-4 border-b hairline pb-5">
+                    {r.photo_path && recUrls.get(r.photo_path) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={recUrls.get(r.photo_path)} alt="" className="h-16 w-16 border hairline object-cover" />
+                    )}
+                    <div className="flex-1">
+                      <div className="font-serif text-lg text-forest-900">{r.description}</div>
+                      <div className="text-xs text-ink-soft">
+                        {formatMoney(r.price)} · sent {formatDate(r.created_at)}
+                      </div>
+                      <div className={`mt-1 text-xs uppercase tracking-[0.2em] ${r.response === "interested" ? "text-brass-600" : "text-ink-soft"}`}>
+                        {r.response === "interested" ? "Interested" : r.response === "pass" ? "Passed" : "Awaiting reply"}
+                        {r.responded_at && ` · ${formatDate(r.responded_at)}`}
+                      </div>
+                    </div>
+                    <ConfirmDelete action={A.deleteRecommendation.bind(null, id, r.id)} label="Withdraw" question="Withdraw this recommendation?" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </Panel>
+    </div>
+  );
+}

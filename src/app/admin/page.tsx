@@ -1,17 +1,96 @@
-import { Wordmark } from "@/components/Monogram";
-import { logout } from "@/app/login/actions";
-import { requireAdmin } from "@/lib/auth";
+import Link from "next/link";
+import { collectionTotal } from "@/lib/collection";
+import { formatDate, formatMoney } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+import { TIER_LABEL, type Profile, type WatchWithDetails } from "@/lib/types";
 
-// Placeholder until Screen 5 (admin dashboard) is built.
-export default async function AdminHome() {
-  await requireAdmin();
+export default async function AdminClientsPage() {
+  const supabase = await createClient();
+  const [{ data: clientRows }, { data: watchRows }, { data: reqRows }, { data: recRows }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("role", "client").order("full_name"),
+    supabase.from("watches").select("id, client_id, valuations(*)"),
+    supabase.from("contact_requests").select("client_id, status").neq("status", "closed"),
+    supabase.from("recommendations").select("client_id, response"),
+  ]);
+  const clients = (clientRows ?? []) as Profile[];
+  const watches = (watchRows ?? []) as unknown as (Pick<WatchWithDetails, "id" | "client_id" | "valuations">)[];
+  const openReqs = reqRows ?? [];
+  const recs = recRows ?? [];
+
+  const rows = clients.map((c) => {
+    const mine = watches.filter((w) => w.client_id === c.id) as WatchWithDetails[];
+    return {
+      c,
+      count: mine.length,
+      total: collectionTotal(mine).total,
+      open: openReqs.filter((r) => r.client_id === c.id).length,
+      interested: recs.filter((r) => r.client_id === c.id && r.response === "interested").length,
+    };
+  });
+  const grand = rows.reduce((s, r) => s + r.total, 0);
+  const twelve = clients.filter((c) => c.tier === "the_twelve").length;
+
   return (
-    <main className="min-h-screen bg-forest-950 p-10 text-cream-50">
-      <Wordmark light />
-      <p className="mt-10 font-serif text-2xl">Admin dashboard arrives in Screen 5.</p>
-      <form action={logout}>
-        <button className="mt-6 text-xs tracking-[0.2em] uppercase text-brass-300">Sign out</button>
-      </form>
-    </main>
+    <div>
+      <section className="mb-10 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <div className="eyebrow">Clients</div>
+          <h1 className="mt-2 text-5xl text-forest-900">The book.</h1>
+        </div>
+        <div className="flex gap-12 text-right">
+          <div>
+            <div className="eyebrow">Clients</div>
+            <div className="mt-1 font-serif text-3xl text-forest-900">{clients.length}</div>
+          </div>
+          <div>
+            <div className="eyebrow">The Twelve</div>
+            <div className="mt-1 font-serif text-3xl text-forest-900">{twelve} <span className="text-lg text-ink-soft">of 12</span></div>
+          </div>
+          <div>
+            <div className="eyebrow">Collections under care</div>
+            <div className="mt-1 font-serif text-3xl tabular-nums text-forest-900">{formatMoney(grand)}</div>
+          </div>
+        </div>
+      </section>
+
+      {clients.length === 0 ? (
+        <p className="border hairline bg-cream-50 p-10 font-serif text-lg italic text-ink-soft">
+          No clients yet. Add a client&rsquo;s login in Supabase (Authentication → Users → Add user) and they will appear here.
+        </p>
+      ) : (
+        <div className="overflow-x-auto border hairline bg-cream-50">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b hairline">
+                {["Client", "Tier", "Member", "Pieces", "Est. value", "Open requests", "Interested in"].map((h) => (
+                  <th key={h} className="eyebrow px-6 py-4 font-normal">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-brass-500/20">
+              {rows.map(({ c, count, total, open, interested }) => (
+                <tr key={c.id} className="transition hover:bg-cream-100">
+                  <td className="px-6 py-5">
+                    <Link href={`/admin/clients/${c.id}`} className="font-serif text-xl text-forest-900 hover:text-brass-600">
+                      {c.full_name || c.email}
+                    </Link>
+                    <div className="text-xs text-ink-soft">{c.email}</div>
+                  </td>
+                  <td className="px-6 py-5">{TIER_LABEL[c.tier]}</td>
+                  <td className="px-6 py-5 text-ink-soft">
+                    {c.member_number != null ? `No. ${String(c.member_number).padStart(3, "0")}` : "—"}
+                    <div className="text-xs">since {formatDate(c.member_since)}</div>
+                  </td>
+                  <td className="px-6 py-5 tabular-nums">{count}</td>
+                  <td className="px-6 py-5 tabular-nums">{formatMoney(total)}</td>
+                  <td className="px-6 py-5">{open > 0 ? <span className="text-brass-600">{open} open</span> : <span className="text-ink-soft">—</span>}</td>
+                  <td className="px-6 py-5">{interested > 0 ? <span className="text-brass-600">{interested} piece{interested > 1 ? "s" : ""}</span> : <span className="text-ink-soft">—</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }

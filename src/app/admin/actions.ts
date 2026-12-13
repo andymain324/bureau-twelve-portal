@@ -1,0 +1,217 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+// Every action re-checks that the caller is Andy. The database's own rules
+// enforce the same thing again, so a mistake here still cannot leak data.
+
+const text = (f: FormData, k: string, max = 500) => {
+  const v = String(f.get(k) ?? "").trim().slice(0, max);
+  return v.length ? v : null;
+};
+const num = (f: FormData, k: string) => {
+  const raw = String(f.get(k) ?? "").replace(/[^0-9.\-]/g, "");
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+};
+const int = (f: FormData, k: string) => {
+  const n = num(f, k);
+  return n == null ? null : Math.round(n);
+};
+const date = (f: FormData, k: string) => {
+  const v = String(f.get(k) ?? "");
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+};
+
+async function db() {
+  await requireAdmin();
+  return createClient();
+}
+const refresh = (clientId: string) => {
+  revalidatePath(`/admin/clients/${clientId}`);
+  revalidatePath("/admin");
+};
+export type Result = { error: string | null };
+const fail = (e: { message: string } | null): Result => ({ error: e ? e.message : null });
+
+// ---------- Client profile ----------
+export async function updateClientProfile(clientId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const tier = String(f.get("tier"));
+  await supabase
+    .from("profiles")
+    .update({
+      full_name: text(f, "full_name", 120) ?? "",
+      phone: text(f, "phone", 40),
+      preferences: text(f, "preferences", 2000),
+      tier: ["client", "collector", "the_twelve"].includes(tier) ? tier : "client",
+      member_number: int(f, "member_number"),
+      member_since: date(f, "member_since") ?? undefined,
+    })
+    .eq("id", clientId);
+  await supabase.from("client_notes").upsert({ client_id: clientId, notes: text(f, "private_notes", 5000) ?? "" });
+  refresh(clientId);
+}
+
+// ---------- Watches ----------
+function watchFields(f: FormData) {
+  return {
+    brand: text(f, "brand", 80) ?? "",
+    model: text(f, "model", 120) ?? "",
+    reference: text(f, "reference", 60),
+    year: int(f, "year"),
+    purchase_date: date(f, "purchase_date"),
+    condition: text(f, "condition", 200),
+  };
+}
+
+export async function addWatch(clientId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const fields = watchFields(f);
+  if (!fields.brand || !fields.model) return;
+  const { data } = await supabase.from("watches").insert({ client_id: clientId, ...fields }).select("id").single();
+  if (data) {
+    await supabase.from("watch_private").insert({ watch_id: data.id, serial: text(f, "serial", 80), purchase_price: num(f, "purchase_price") });
+    await supabase.from("signals").insert({ watch_id: data.id, status: "keep" });
+  }
+  refresh(clientId);
+}
+
+export async function updateWatch(clientId: string, watchId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const fields = watchFields(f);
+  if (!fields.brand || !fields.model) return;
+  await supabase.from("watches").update(fields).eq("id", watchId);
+  await supabase
+    .from("watch_private")
+    .upsert({ watch_id: watchId, serial: text(f, "serial", 80), purchase_price: num(f, "purchase_price") });
+  refresh(clientId);
+}
+
+export async function deleteWatch(clientId: string, watchId: string): Promise<Result> {
+  const supabase = await db();
+  const { data: files } = await supabase.from("watch_files").select("storage_path").eq("watch_id", watchId);
+  if (files?.length) await supabase.storage.from("watch-files").remove(files.map((x) => x.storage_path));
+  const { error } = await supabase.from("watches").delete().eq("id", watchId);
+  refresh(clientId);
+  return fail(error);
+}
+
+// ---------- Valuations ----------
+export async function addValuation(clientId: string, watchId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const value = num(f, "estimated_value");
+  if (value == null || value < 0) return;
+  await supabase.from("valuations").insert({
+    watch_id: watchId,
+    estimated_value: value,
+    valued_on: date(f, "valued_on") ?? new Date().toISOString().slice(0, 10),
+    note: text(f, "note", 500),
+  });
+  refresh(clientId);
+}
+
+export async function deleteValuation(clientId: string, valuationId: string): Promise<Result> {
+  const supabase = await db();
+  const { error } = await supabase.from("valuations").delete().eq("id", valuationId);
+  refresh(clientId);
+  return fail(error);
+}
+
+// ---------- Files (uploaded from the browser first, then recorded here) ----------
+export async function recordWatchFile(
+  clientId: string,
+  watchId: string,
+  kind: "photo" | "document",
+  label: string,
+  storagePath: string,
+): Promise<Result> {
+  const supabase = await db();
+  if (!storagePath.startsWith(`${clientId}/${watchId}/`)) return { error: "Unexpected file location." };
+  const { error } = await supabase
+    .from("watch_files")
+    .insert({ watch_id: watchId, kind, label: label.slice(0, 120) || "File", storage_path: storagePath });
+  refresh(clientId);
+  return fail(error);
+}
+
+export async function deleteWatchFile(clientId: string, fileId: string): Promise<Result> {
+  const supabase = await db();
+  const { data } = await supabase.from("watch_files").select("storage_path").eq("id", fileId).single();
+  if (data) await supabase.storage.from("watch-files").remove([data.storage_path]);
+  const { error } = await supabase.from("watch_files").delete().eq("id", fileId);
+  refresh(clientId);
+  return fail(error);
+}
+
+// ---------- Wishlist ----------
+function wishFields(f: FormData) {
+  const p = int(f, "priority");
+  return {
+    brand: text(f, "brand", 80) ?? "",
+    model: text(f, "model", 120) ?? "",
+    reference: text(f, "reference", 60),
+    notes: text(f, "notes", 1000),
+    target_budget: num(f, "target_budget"),
+    priority: p && [1, 2, 3].includes(p) ? p : 2,
+    queue_position: int(f, "queue_position"),
+  };
+}
+export async function addWishlistItem(clientId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const fields = wishFields(f);
+  if (!fields.brand || !fields.model) return;
+  await supabase.from("wishlist_items").insert({ client_id: clientId, ...fields });
+  refresh(clientId);
+}
+export async function updateWishlistItem(clientId: string, id: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const fields = wishFields(f);
+  if (!fields.brand || !fields.model) return;
+  await supabase.from("wishlist_items").update(fields).eq("id", id);
+  refresh(clientId);
+}
+export async function deleteWishlistItem(clientId: string, id: string): Promise<Result> {
+  const supabase = await db();
+  const { error } = await supabase.from("wishlist_items").delete().eq("id", id);
+  refresh(clientId);
+  return fail(error);
+}
+
+// ---------- Recommendations ----------
+export async function addRecommendation(clientId: string, photoPath: string | null, f: FormData): Promise<Result> {
+  const supabase = await db();
+  const description = text(f, "description", 300);
+  const why = text(f, "why_note", 3000);
+  if (!description || !why) return { error: "Please add a description and your note." };
+  if (photoPath && !photoPath.startsWith(`${clientId}/`)) return { error: "Unexpected photo location." };
+  const { error } = await supabase
+    .from("recommendations")
+    .insert({ client_id: clientId, description, price: num(f, "price"), why_note: why, photo_path: photoPath });
+  refresh(clientId);
+  return fail(error);
+}
+export async function deleteRecommendation(clientId: string, id: string): Promise<Result> {
+  const supabase = await db();
+  const { data } = await supabase.from("recommendations").select("photo_path").eq("id", id).single();
+  if (data?.photo_path) await supabase.storage.from("recommendation-photos").remove([data.photo_path]);
+  const { error } = await supabase.from("recommendations").delete().eq("id", id);
+  refresh(clientId);
+  return fail(error);
+}
+
+// ---------- Contact requests ----------
+export async function setRequestStatus(clientId: string, id: string, status: string): Promise<void> {
+  const supabase = await db();
+  if (!["new", "in_progress", "closed"].includes(status)) return;
+  await supabase.from("contact_requests").update({ status }).eq("id", id);
+  refresh(clientId);
+  revalidatePath("/admin/requests");
+}
+
+export async function setRequestStatusForm(clientId: string, id: string, f: FormData): Promise<void> {
+  await setRequestStatus(clientId, id, String(f.get("status")));
+}

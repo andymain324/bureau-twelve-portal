@@ -10,7 +10,7 @@ export function ClientNav({ items }: { items: NavItem[] }) {
   return (
     <nav className="flex flex-wrap gap-x-8 gap-y-2">
       {items.map((item) => {
-        const active = item.href === "/" ? path === "/" : path.startsWith(item.href);
+        const active = item.href === "/" || item.href === "/admin" ? path === item.href || (item.href === "/admin" && path.startsWith("/admin/clients")) : path.startsWith(item.href);
         const base = "pb-3 text-[0.7rem] tracking-[0.25em] uppercase border-b transition";
         if (!item.ready)
           return (
