@@ -39,7 +39,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (51 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (53 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - **No real client data until Andy has completed the two-client login test** (Phase 1 sign-off).
 
 ## Data model
@@ -61,11 +61,34 @@ contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`,
 ## Phase plan
 Phase 1 (current) — build one screen at a time, stop after each for Andy's review:
 1. Client "My Collection" — watches, photo, latest valuation + date, history, documents, signal selector, total value header. ✅ built
-2. Client "My Wishlist" — view and add.
+2. Client "My Wishlist" — view, add, remove (with confirm). Queue position is admin-set (guard trigger) and hidden from clients until Phase 3. ✅ built
 3. Client "Selected For Me" — recommendations with Andy's note; Interested / Pass.
 4. Client "Contact Andy" — ask a question / request a cash offer / discuss a trade.
 5. Admin dashboard — all clients; edit collection, valuations, wishlist; add recommendations; see contact requests.
-Then: two-client security walkthrough with Andy. Later phases: inventory, reports, first refusals, statements, events, reviews, occasions.
+Then: two-client security walkthrough with Andy.
+
+### Later phases (Andy's plan, Dec 11 2026; all 10 "edge ideas" approved). Build only when Andy says go.
+- **Phase 2 — Inventory, tiered first-look windows, Off-Market Board.** Client screen of Andy's featured in-stock
+  pieces; highlights pinned top; "I'm interested" creates a contact request. Visibility by tier: The Twelve first
+  (e.g. 48h early), then all clients (24h), then public. Off-market pieces are portal-only, some Twelve-only, never
+  public. Curated, not a full WatchTrack dump. An inventory item can be sent to a client as a Selected For Me
+  recommendation. **The Twelve is capped at 12 members** (enforced by trigger since Phase 1), numbered membership shown.
+- **Phase 3 — Matching radar, discreet member exchange, sourcing queue.** Admin screen cross-referencing
+  signals/wishlists against other clients' collections and inventory, with draft outreach. Clients only ever see
+  anonymous matches ("a fellow client is open to offers"); Andy brokers both sides. Wishlist queue positions become
+  visible to clients ("#2 in line"). First-refusal offers with countdown expiry.
+- **Phase 4 — Market reports + tiered intelligence.** Andy writes in admin, publishes to a "Market Reports" archive,
+  emails via Resend. The Twelve also get Andy's buy list and price alerts on their references.
+- **Phase 5 — Quarterly Collection Statement, provenance/insurance vault, valuation book.** Private-bank-style PDF
+  statement (value, movement, provenance); one-click insurance schedule export from documents/service history; admin
+  total value across all clients, valuation refresh workflow, follow-up notes.
+- **Phase 6 — Events & salons, annual reviews, gift concierge.** Events (collector dinners, studio nights, preview
+  evenings, annual Twelve dinner) with RSVP, capacity, tier priority. Annual review booking + written curation memo.
+  Occasion reminders for gift sourcing (admin side).
+- **Phase 7 — Polish.** Branding, custom domain on Vercel, email notifications (recommendation added, first-look live,
+  statement ready, event invite). Portal shows member number and member-since (physical numbered card is offline ops).
+- Why Claude Code over Lovable (Andy's call): ownership of code in his GitHub, higher design ceiling, same Supabase.
+  Trade-off: Andy owns Supabase + Vercel accounts; Claude explains every step.
 
 ## Sample data
 `supabase/seed.sql` creates two fictional clients (password `Fictional-Client-2026`):

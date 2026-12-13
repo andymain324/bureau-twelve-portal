@@ -66,6 +66,8 @@ begin
     insert into results values (who || ': cannot edit own watch details', ok);
     ok := false; begin update public.recommendations set why_note = 'x' where client_id = me; exception when others then ok := true; end;
     insert into results values (who || ': cannot edit Andy''s recommendation text', ok);
+    ok := false; begin update public.wishlist_items set queue_position = 1 where client_id = me; exception when others then ok := true; end;
+    insert into results values (who || ': cannot change own queue position', ok);
     -- Can do the things they should
     update public.signals set status = 'open_to_offers' where watch_id = my_watch; get diagnostics n = row_count;
     insert into results values (who || ': CAN change own signal', n = 1);

@@ -63,3 +63,18 @@ export const SIGNAL_LABEL: Record<Signal, string> = {
   open_to_offers: "Open to offers",
   would_trade: "Would trade",
 };
+
+export interface WishlistItem {
+  id: string;
+  client_id: string;
+  brand: string;
+  model: string;
+  reference: string | null;
+  notes: string | null;
+  target_budget: number | null;
+  priority: 1 | 2 | 3;
+  queue_position: number | null;
+  created_at: string;
+}
+
+export const PRIORITY_LABEL: Record<1 | 2 | 3, string> = { 1: "High", 2: "Medium", 3: "Low" };
