@@ -272,6 +272,12 @@ alter table public.wishlist_items   enable row level security;
 alter table public.recommendations  enable row level security;
 alter table public.contact_requests enable row level security;
 
+-- Logged-in users may use these tables; the RLS policies below decide which rows.
+-- (Granted explicitly so we don't depend on the project's "auto-grant" setting.)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+
 -- Anonymous visitors get nothing, anywhere.
 revoke all on all tables in schema public from anon;
 
