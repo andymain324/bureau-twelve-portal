@@ -1,0 +1,94 @@
+-- =====================================================================
+-- Automated privacy check. Pretends to be each fictional client and
+-- tries to see or change the other's data. Every attempt must fail.
+-- Run in the Supabase SQL editor (after seed.sql). Everything is rolled
+-- back at the end, so it changes nothing.
+-- =====================================================================
+begin;
+
+create temp table results (check_name text, passed boolean) on commit drop;
+grant all on results to authenticated;
+
+create or replace function pg_temp.act_as(uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  execute 'set local role authenticated';
+end $$;
+
+do $$
+declare
+  eleanor uuid := 'a1a1a1a1-0000-4000-8000-00000000e1e1';
+  marcus  uuid := 'b2b2b2b2-0000-4000-8000-00000000a2a2';
+  me uuid; other uuid; other_watch uuid; my_watch uuid; n int; ok boolean; who text;
+begin
+  foreach me in array array[eleanor, marcus] loop
+    other := case when me = eleanor then marcus else eleanor end;
+    who   := case when me = eleanor then 'Eleanor' else 'Marcus' end;
+    reset role;
+    select id into other_watch from public.watches where client_id = other limit 1;
+    select id into my_watch    from public.watches where client_id = me    limit 1;
+    perform pg_temp.act_as(me);
+
+    -- Sees own data
+    select count(*) into n from public.watches;  insert into results values (who || ': sees only own watches', n > 0 and n = (select count(*) from public.watches where client_id = me));
+    select count(*) into n from public.profiles; insert into results values (who || ': sees only own profile', n = 1);
+    -- Cannot see the other client's anything
+    select count(*) into n from public.watches         where client_id = other;  insert into results values (who || ': cannot see other watches', n = 0);
+    select count(*) into n from public.valuations      where watch_id = other_watch; insert into results values (who || ': cannot see other valuations', n = 0);
+    select count(*) into n from public.signals         where watch_id = other_watch; insert into results values (who || ': cannot see other signals', n = 0);
+    select count(*) into n from public.wishlist_items  where client_id = other;  insert into results values (who || ': cannot see other wishlist', n = 0);
+    select count(*) into n from public.recommendations where client_id = other;  insert into results values (who || ': cannot see other recommendations', n = 0);
+    select count(*) into n from public.contact_requests where client_id = other; insert into results values (who || ': cannot see other contact requests', n = 0);
+    -- Admin-only tables are invisible
+    select count(*) into n from public.watch_private; insert into results values (who || ': cannot see serials/purchase prices', n = 0);
+    select count(*) into n from public.client_notes;  insert into results values (who || ': cannot see Andy''s private notes', n = 0);
+    -- Cannot change the other client's data
+    update public.signals set status = 'keep' where watch_id = other_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot change other signal', n = 0);
+    update public.wishlist_items set notes = 'hacked' where client_id = other; get diagnostics n = row_count;
+    insert into results values (who || ': cannot change other wishlist', n = 0);
+    delete from public.wishlist_items where client_id = other; get diagnostics n = row_count;
+    insert into results values (who || ': cannot delete other wishlist', n = 0);
+    -- Cannot plant rows on the other client
+    ok := false; begin insert into public.wishlist_items (client_id, brand, model) values (other, 'X', 'Y'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot add to other wishlist', ok);
+    ok := false; begin insert into public.contact_requests (client_id, type, message) values (other, 'question', 'x'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot file request as other client', ok);
+    ok := false; begin insert into public.contact_requests (type, message, watch_id) values ('trade', 'x', other_watch); exception when others then ok := true; end;
+    insert into results values (who || ': cannot reference other watch in request', ok);
+    -- Cannot promote themselves or edit Andy's fields
+    ok := false; begin update public.profiles set role = 'admin' where id = me; exception when others then ok := true; end;
+    insert into results values (who || ': cannot make self admin', ok);
+    ok := false; begin update public.profiles set tier = 'the_twelve', member_number = 1 where id = me; exception when others then ok := true; end;
+    insert into results values (who || ': cannot change own tier', ok);
+    ok := false; begin update public.watches set brand = 'X' where id = my_watch; get diagnostics n = row_count; ok := n = 0; exception when others then ok := true; end;
+    insert into results values (who || ': cannot edit own watch details', ok);
+    ok := false; begin update public.recommendations set why_note = 'x' where client_id = me; exception when others then ok := true; end;
+    insert into results values (who || ': cannot edit Andy''s recommendation text', ok);
+    -- Can do the things they should
+    update public.signals set status = 'open_to_offers' where watch_id = my_watch; get diagnostics n = row_count;
+    insert into results values (who || ': CAN change own signal', n = 1);
+    insert into public.wishlist_items (client_id, brand, model) values (me, 'Test', 'Piece'); get diagnostics n = row_count;
+    insert into results values (who || ': CAN add own wishlist item', n = 1);
+    insert into public.contact_requests (type, message) values ('question', 'Test question'); get diagnostics n = row_count;
+    insert into results values (who || ': CAN send a contact request', n = 1);
+    update public.recommendations set response = 'interested' where client_id = me; get diagnostics n = row_count;
+    insert into results values (who || ': CAN respond to own recommendation', n >= 1);
+    -- Storage: files under the other client's folder are invisible
+    select count(*) into n from storage.objects where name like other || '/%'; insert into results values (who || ': cannot see other files', n = 0);
+  end loop;
+  reset role;
+  -- Logged-out visitors see nothing
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  set local role anon;
+  ok := false; begin perform count(*) from public.watches; exception when others then ok := true; end;
+  reset role;
+  insert into results values ('logged-out visitor: cannot read watches', ok);
+  reset role;
+end $$;
+
+select case when bool_and(passed) then 'ALL ' || count(*) || ' CHECKS PASSED'
+            else 'FAILED: ' || string_agg(check_name, '; ') filter (where not passed) end as privacy_test
+from results;
+rollback;

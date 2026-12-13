@@ -1,0 +1,65 @@
+// Shapes of the rows in our database (see supabase/migrations).
+export type Role = "admin" | "client";
+export type Tier = "client" | "collector" | "the_twelve";
+export type Signal = "keep" | "open_to_offers" | "would_trade";
+export type FileKind = "photo" | "document";
+export type RecResponse = "interested" | "pass";
+export type ContactType = "question" | "cash_offer" | "trade" | "inventory_interest";
+export type ContactStatus = "new" | "in_progress" | "closed";
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  preferences: string | null;
+  role: Role;
+  tier: Tier;
+  member_number: number | null;
+  member_since: string;
+}
+
+export interface Valuation {
+  id: string;
+  watch_id: string;
+  estimated_value: number;
+  valued_on: string;
+  note: string | null;
+}
+
+export interface WatchFile {
+  id: string;
+  watch_id: string;
+  kind: FileKind;
+  label: string;
+  storage_path: string;
+}
+
+export interface Watch {
+  id: string;
+  client_id: string;
+  brand: string;
+  model: string;
+  reference: string | null;
+  year: number | null;
+  purchase_date: string | null;
+  condition: string | null;
+}
+
+export interface WatchWithDetails extends Watch {
+  valuations: Valuation[];
+  watch_files: WatchFile[];
+  signals: { status: Signal } | null;
+}
+
+export const TIER_LABEL: Record<Tier, string> = {
+  client: "Client",
+  collector: "Collector",
+  the_twelve: "The Twelve",
+};
+
+export const SIGNAL_LABEL: Record<Signal, string> = {
+  keep: "Keep",
+  open_to_offers: "Open to offers",
+  would_trade: "Would trade",
+};

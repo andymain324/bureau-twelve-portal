@@ -1,0 +1,84 @@
+# Bureau Twelve Timepieces — Client Portal
+
+@AGENTS.md
+
+This file is the project's memory. Keep it current as we build.
+
+## Who this is for
+- **Owner / admin:** Andy, the dealer. Not a developer. Explain in plain language, ask for one thing at a time
+  (accounts, keys, decisions), and **never make a destructive change without asking**.
+- **Clients:** collectors of Bureau Twelve. Many of them.
+
+## Product vision
+A private, quiet-luxury records and curation tool. It should feel like a private members' club, not a tech app.
+It is **not** a shop or a chat app: no payments, no messaging/chat, no public pages. Clients still text Andy
+directly; the portal holds their collection records, valuations, wishlist, and Andy's curated recommendations.
+
+## Design
+- Palette: deep green (`forest-*`), warm cream (`cream-*`), brass/gold accents (`brass-*`). Defined in `src/app/globals.css`.
+- Type: Cormorant Garamond serif headings; Inter sans body. Small spaced uppercase labels use `.eyebrow`.
+- Generous whitespace, hairline brass rules (`.hairline`), no clutter, no bright UI colours, no icons for decoration.
+
+## Stack
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS v4. Note: in Next 16 `middleware.ts` is called `src/proxy.ts`.
+  `cacheComponents` is deliberately **off**: every page is private and per-person, rendered fresh per request.
+- Supabase: auth (email + password), Postgres with row-level security, private Storage buckets.
+- Deploy target: Vercel. Secrets only in environment variables (see `.env.example`). Nothing secret in code.
+  The app only uses the **publishable** key; the service-role/secret key is never used by the app.
+
+## Roles & security (critical)
+- `profiles.role` is `admin` (Andy) or `client`. New logins are always created as `client`; only SQL/admin can promote.
+- **RLS is enabled on every table.** Clients can only read/change rows that belong to them; admin can do everything.
+  Helper functions: `is_admin()`, `owns_watch(watch_id)` (SECURITY DEFINER, fixed search_path).
+- Admin-only fields live in **separate admin-only tables** so they can never leak through a query:
+  `watch_private` (serial, purchase_price) and `client_notes` (Andy's private notes about a client).
+- Guard triggers stop clients editing fields that aren't theirs: role/tier/member number/email on `profiles`;
+  everything except `response` on `recommendations`; `status` and other clients' watches on `contact_requests`.
+- Files: private buckets `watch-files` (`<client_id>/<watch_id>/<file>`) and `recommendation-photos`
+  (`<client_id>/<file>`). Storage policy: first folder must equal the viewer's user id (or admin). Pages hand out
+  1-hour signed URLs.
+- Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
+- **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
+  the other's data (51 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+- **No real client data until Andy has completed the two-client login test** (Phase 1 sign-off).
+
+## Data model
+Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
+- `profiles` (id = auth user) — full_name, email, phone, preferences, role, tier (client/collector/the_twelve),
+  member_number, member_since. `client_notes` — admin-only notes.
+- `watches` — client_id, brand, model, reference, year, purchase_date, condition. `watch_private` — serial, purchase_price (admin-only).
+- `valuations` — watch_id, estimated_value, valued_on, note (many per watch, dated).
+- `signals` — one per watch (PK watch_id): keep / open_to_offers / would_trade; set by the client; private.
+- `watch_files` — watch_id, kind (photo/document), label, storage_path.
+- `wishlist_items` — client_id, brand, model, reference, notes, target_budget, priority (1 high–3 low), queue_position.
+- `recommendations` — client_id, description, price, photo_path, why_note, response (interested/pass), responded_at.
+- `contact_requests` — client_id, type (question/cash_offer/trade/inventory_interest), message, optional watch_id, status (new/in_progress/closed).
+
+Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
+contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),
+`events` + `rsvps`, `reviews` (annual curation memo), `occasions` (gift concierge).
+
+## Phase plan
+Phase 1 (current) — build one screen at a time, stop after each for Andy's review:
+1. Client "My Collection" — watches, photo, latest valuation + date, history, documents, signal selector, total value header. ✅ built
+2. Client "My Wishlist" — view and add.
+3. Client "Selected For Me" — recommendations with Andy's note; Interested / Pass.
+4. Client "Contact Andy" — ask a question / request a cash offer / discuss a trade.
+5. Admin dashboard — all clients; edit collection, valuations, wishlist; add recommendations; see contact requests.
+Then: two-client security walkthrough with Andy. Later phases: inventory, reports, first refusals, statements, events, reviews, occasions.
+
+## Sample data
+`supabase/seed.sql` creates two fictional clients (password `Fictional-Client-2026`):
+Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete them before real clients are invited.
+
+## Setting up Supabase (for Andy)
+1. Run `supabase/migrations/*.sql` in order in the Supabase SQL editor, then `supabase/seed.sql`, then `supabase/tests/rls_check.sql`.
+2. Create Andy's own login in Authentication > Users, then promote it:
+   `update public.profiles set role = 'admin', full_name = 'Andy' where email = '<andy's email>';`
+3. Turn off public sign-ups (Authentication > Sign In / Providers > "Allow new users to sign up" off). Clients are added by Andy.
+
+## Conventions
+- Server Components fetch with `createClient()` from `src/lib/supabase/server.ts` (acts as the logged-in user, RLS applies).
+- Pages call `requireClient()` / `requireAdmin()` from `src/lib/auth.ts`.
+- Mutations are Server Actions that re-check the role, then rely on RLS as the real enforcement.
+- Commit small steps with clear messages on a working branch.
