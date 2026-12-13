@@ -78,3 +78,15 @@ export interface WishlistItem {
 }
 
 export const PRIORITY_LABEL: Record<1 | 2 | 3, string> = { 1: "High", 2: "Medium", 3: "Low" };
+
+export interface Recommendation {
+  id: string;
+  client_id: string;
+  description: string;
+  price: number | null;
+  photo_path: string | null;
+  why_note: string;
+  response: RecResponse | null;
+  responded_at: string | null;
+  created_at: string;
+}

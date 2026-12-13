@@ -7,7 +7,7 @@ import { TIER_LABEL } from "@/lib/types";
 const NAV: NavItem[] = [
   { href: "/", label: "My Collection", ready: true },
   { href: "/wishlist", label: "My Wishlist", ready: true },
-  { href: "/selected", label: "Selected For Me", ready: false },
+  { href: "/selected", label: "Selected For Me", ready: true },
   { href: "/contact", label: "Contact Andy", ready: false },
 ];
 
