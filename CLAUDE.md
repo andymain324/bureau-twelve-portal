@@ -43,22 +43,27 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   `watch_private` (serial, purchase_price) and `client_notes` (Andy's private notes about a client).
 - Guard triggers stop clients editing fields that aren't theirs: role/tier/member number/email on `profiles`;
   everything except `response` on `recommendations`; `status` and other clients' watches on `contact_requests`.
+- **Client-added watches (Dec 14 2026, migration `20261214000100_client_added_watches.sql`):** clients may add
+  watches bought elsewhere (`watches.added_by_client`, forced true by trigger `guard_watch_write`), and edit/remove
+  only those. Watches Andy recorded stay admin-only. Clients may upload photos/documents to any of their own watches
+  (`watch_files.uploaded_by`, set by trigger) and remove only their own uploads; Andy's files stay. Adding a watch
+  also files a contact request so Andy sees it and adds a valuation. Valuations/serials/prices stay admin-only.
 - Files: private buckets `watch-files` (`<client_id>/<watch_id>/<file>`) and `recommendation-photos`
   (`<client_id>/<file>`). Storage policy: first folder must equal the viewer's user id (or admin). Pages hand out
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (53 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (83 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
 Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
 - `profiles` (id = auth user) — full_name, email, phone, preferences, role, tier (client/collector/the_twelve),
   member_number, member_since. `client_notes` — admin-only notes.
-- `watches` — client_id, brand, model, reference, year, purchase_date, condition. `watch_private` — serial, purchase_price (admin-only).
+- `watches` — client_id, brand, model, reference, year, purchase_date, condition, added_by_client. `watch_private` — serial, purchase_price (admin-only).
 - `valuations` — watch_id, estimated_value, valued_on, note (many per watch, dated).
 - `signals` — one per watch (PK watch_id): keep / open_to_offers / would_trade; set by the client; private.
-- `watch_files` — watch_id, kind (photo/document), label, storage_path.
+- `watch_files` — watch_id, kind (photo/document), label, storage_path, uploaded_by.
 - `wishlist_items` — client_id, brand, model, reference, notes, target_budget, priority (1 high–3 low), queue_position.
 - `recommendations` — client_id, description, price, photo_path, why_note, response (interested/pass), responded_at.
 - `contact_requests` — client_id, type (question/cash_offer/trade/inventory_interest), message, optional watch_id, status (new/in_progress/closed).
@@ -111,7 +116,7 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access. Seed applied. Privacy test 53/53 on the live project.
+  tighten_function_access; Dec 14: client_added_watches. Seed applied. Privacy test 83/83 on the live project (Dec 14).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 

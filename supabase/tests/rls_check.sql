@@ -20,14 +20,18 @@ do $$
 declare
   eleanor uuid := 'a1a1a1a1-0000-4000-8000-00000000e1e1';
   marcus  uuid := 'b2b2b2b2-0000-4000-8000-00000000a2a2';
-  me uuid; other uuid; other_watch uuid; my_watch uuid; n int; ok boolean; who text;
+  me uuid; other uuid; other_watch uuid; my_watch uuid; new_watch uuid; owner uuid; n int; ok boolean; who text;
 begin
   foreach me in array array[eleanor, marcus] loop
     other := case when me = eleanor then marcus else eleanor end;
     who   := case when me = eleanor then 'Eleanor' else 'Marcus' end;
     reset role;
     select id into other_watch from public.watches where client_id = other limit 1;
-    select id into my_watch    from public.watches where client_id = me    limit 1;
+    select id into my_watch    from public.watches where client_id = me and not added_by_client limit 1;
+    -- a file Andy uploaded to this client's watch (for the "can't delete Andy's files" check)
+    perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+    insert into public.watch_files (watch_id, kind, label, storage_path)
+      values (my_watch, 'document', 'Andy file', me || '/' || my_watch || '/andy-test.pdf');
     perform pg_temp.act_as(me);
 
     -- Sees own data
@@ -77,6 +81,38 @@ begin
     insert into results values (who || ': CAN send a contact request', n = 1);
     update public.recommendations set response = 'interested' where client_id = me; get diagnostics n = row_count;
     insert into results values (who || ': CAN respond to own recommendation', n >= 1);
+    -- Client-added watches (Dec 14 2026): own additions only
+    insert into public.watches (client_id, brand, model) values (other, 'Planted', 'Watch') returning id, client_id into new_watch, owner;
+    insert into results values (who || ': watch added for other client lands in own collection', owner = me);
+    update public.watches set condition = 'edited' where id = new_watch; get diagnostics n = row_count;
+    insert into results values (who || ': CAN edit a watch they added', n = 1);
+    update public.watches set condition = 'hacked' where id = my_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot edit a watch Andy recorded', n = 0);
+    delete from public.watches where id = my_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot remove a watch Andy recorded', n = 0);
+    update public.watches set condition = 'hacked' where id = other_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot edit other client watch', n = 0);
+    delete from public.watches where id = other_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot remove other client watch', n = 0);
+    ok := false; begin update public.watches set added_by_client = true where id = my_watch; exception when others then ok := true; end;
+    if not ok then select count(*) = 0 into ok from public.watches where id = my_watch and added_by_client; end if;
+    insert into results values (who || ': cannot claim Andy''s watch as own addition', ok);
+    ok := false; begin insert into public.watch_files (watch_id, kind, label, storage_path) values (other_watch, 'photo', 'x', other || '/' || other_watch || '/x.jpg'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot attach file to other watch', ok);
+    ok := false; begin insert into public.watch_files (watch_id, kind, label, storage_path) values (my_watch, 'photo', 'x', other || '/' || my_watch || '/x.jpg'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot record file in other client folder', ok);
+    insert into public.watch_files (watch_id, kind, label, storage_path) values (my_watch, 'photo', 'Mine', me || '/' || my_watch || '/mine.jpg'); get diagnostics n = row_count;
+    insert into results values (who || ': CAN add a photo to own watch', n = 1);
+    delete from public.watch_files where storage_path = me || '/' || my_watch || '/andy-test.pdf'; get diagnostics n = row_count;
+    insert into results values (who || ': cannot delete Andy''s files', n = 0);
+    delete from public.watch_files where storage_path = me || '/' || my_watch || '/mine.jpg'; get diagnostics n = row_count;
+    insert into results values (who || ': CAN delete own uploaded file', n = 1);
+    ok := false; begin insert into storage.objects (bucket_id, name) values ('watch-files', other || '/' || other_watch || '/planted.jpg'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot upload into other client folder', ok);
+    ok := false; begin insert into storage.objects (bucket_id, name) values ('watch-files', me || '/' || other_watch || '/planted.jpg'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot upload against other client watch', ok);
+    delete from public.valuations where watch_id = my_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot delete valuations', n = 0);
     -- Storage: files under the other client's folder are invisible
     select count(*) into n from storage.objects where name like other || '/%'; insert into results values (who || ': cannot see other files', n = 0);
   end loop;

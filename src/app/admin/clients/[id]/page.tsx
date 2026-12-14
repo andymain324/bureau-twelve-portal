@@ -142,7 +142,10 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
               <article key={w.id} className="border-b hairline pb-10 last:border-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="eyebrow">{w.brand}</div>
+                    <div className="eyebrow">
+                      {w.brand}
+                      {w.added_by_client && <span className="ml-2 bg-forest-900 px-2 py-0.5 text-brass-300">Added by client</span>}
+                    </div>
                     <h3 className="text-2xl text-ink">{w.model}</h3>
                     <p className="text-sm text-ink-soft">
                       {[w.reference && `Ref. ${w.reference}`, w.year, w.condition].filter(Boolean).join(" · ")}
@@ -196,7 +199,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                               <a href={urls.get(f.storage_path)} target="_blank" rel="noreferrer" className="border-b border-brass-400/40">
                                 {f.label}
                               </a>
-                              <span className="text-xs text-ink-soft">{f.kind}</span>
+                              <span className="text-xs text-ink-soft">{f.kind}{f.uploaded_by === id && " · from client"}</span>
                             </span>
                             <ConfirmDelete action={A.deleteWatchFile.bind(null, id, f.id)} label="Remove" question="Remove this file?" />
                           </li>

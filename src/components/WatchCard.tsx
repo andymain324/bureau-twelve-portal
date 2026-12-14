@@ -1,5 +1,6 @@
 import { SignalSelector } from "@/components/SignalSelector";
 import { Sparkline } from "@/components/Sparkline";
+import { OwnWatchTools } from "@/components/OwnWatchTools";
 import { WatchPlaceholder } from "@/components/WatchPlaceholder";
 import { latestValuation, sortedValuations } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -9,10 +10,13 @@ export function WatchCard({
   watch,
   urls,
   signalEditable = true,
+  clientId,
 }: {
   watch: WatchWithDetails;
   urls: Map<string, string>;
   signalEditable?: boolean;
+  /** When set, the viewing client gets their own add-photo / edit tools. */
+  clientId?: string;
 }) {
   const history = sortedValuations(watch.valuations);
   const latest = latestValuation(watch.valuations);
@@ -34,7 +38,10 @@ export function WatchCard({
 
       <div className="flex flex-col gap-8 p-8 lg:p-10">
         <header>
-          <div className="eyebrow">{watch.brand}</div>
+          <div className="eyebrow">
+            {watch.brand}
+            {watch.added_by_client && <span className="text-ink-soft/70"> · Added by you</span>}
+          </div>
           <h2 className="mt-1 text-3xl text-ink">{watch.model}</h2>
           <p className="mt-1 text-sm text-ink-soft">
             {[watch.reference && `Ref. ${watch.reference}`, watch.year, watch.condition].filter(Boolean).join(" · ")}
@@ -46,7 +53,7 @@ export function WatchCard({
             <div className="eyebrow">Estimated value</div>
             <div className="mt-1 font-serif text-3xl text-ink">{formatMoney(latest?.estimated_value)}</div>
             <div className="mt-1 text-xs text-ink-soft">
-              {latest ? `As of ${formatDate(latest.valued_on)}` : "Valuation to follow"}
+              {latest ? `As of ${formatDate(latest.valued_on)}` : "Andy will add a valuation"}
             </div>
           </div>
           <Sparkline valuations={history} />
@@ -114,6 +121,7 @@ export function WatchCard({
             <SignalSelector watchId={watch.id} value={watch.signals?.status ?? "keep"} />
           </div>
         )}
+        {clientId && <OwnWatchTools watch={watch} clientId={clientId} />}
       </div>
     </article>
   );

@@ -33,6 +33,7 @@ export interface WatchFile {
   kind: FileKind;
   label: string;
   storage_path: string;
+  uploaded_by: string | null;
 }
 
 export interface Watch {
@@ -44,6 +45,7 @@ export interface Watch {
   year: number | null;
   purchase_date: string | null;
   condition: string | null;
+  added_by_client: boolean;
 }
 
 export interface WatchWithDetails extends Watch {

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { recordOwnWatchFile } from "@/app/(client)/actions";
 import { recordWatchFile } from "@/app/admin/actions";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { adminInput } from "./ui";
@@ -9,8 +10,9 @@ import { adminInput } from "./ui";
 const MAX_MB = 20;
 export const safeName = (n: string) => n.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "").slice(-80) || "file";
 
-/** Uploads a photo or document straight into the client's private folder, then records it. */
-export function FileUploader({ clientId, watchId }: { clientId: string; watchId: string }) {
+/** Uploads a photo or document straight into the client's private folder, then records it.
+ *  Used by Andy (admin) and by clients on their own watches (asClient). */
+export function FileUploader({ clientId, watchId, asClient = false }: { clientId: string; watchId: string; asClient?: boolean }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<"photo" | "document">("photo");
@@ -29,9 +31,11 @@ export function FileUploader({ clientId, watchId }: { clientId: string; watchId:
     const { error } = await supabase.storage.from("watch-files").upload(path, file, { contentType: file.type });
     if (error) {
       setBusy(false);
-      return setMsg("Upload failed: " + error.message);
+      return setMsg(asClient ? "Upload failed. Please try again." : "Upload failed: " + error.message);
     }
-    const r = await recordWatchFile(clientId, watchId, kind, label || file.name, path);
+    const r = asClient
+      ? await recordOwnWatchFile(watchId, kind, label || file.name, path)
+      : await recordWatchFile(clientId, watchId, kind, label || file.name, path);
     setBusy(false);
     if (r.error) return setMsg(r.error);
     setLabel("");

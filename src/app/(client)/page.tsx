@@ -1,3 +1,4 @@
+import { OwnWatchForm } from "@/components/OwnWatchForm";
 import { WatchCard } from "@/components/WatchCard";
 import { requireClient } from "@/lib/auth";
 import { collectionTotal, signFileUrls, WATCH_SELECT } from "@/lib/collection";
@@ -39,15 +40,18 @@ export default async function MyCollectionPage() {
 
       {watches.length === 0 ? (
         <p className="border hairline bg-cream-50 p-12 text-center font-serif text-xl italic text-ink-soft">
-          Your collection will appear here once Andy has added your pieces.
+          Your collection will appear here. Andy will add the pieces you bought through Bureau Twelve, and you can add any others below.
         </p>
       ) : (
         <div className="space-y-12">
           {watches.map((w) => (
-            <WatchCard key={w.id} watch={w} urls={urls} />
+            <WatchCard key={w.id} watch={w} urls={urls} clientId={profile.id} />
           ))}
         </div>
       )}
+      <div className="mt-12">
+        <OwnWatchForm startOpen={watches.length === 0} />
+      </div>
       <p className="mt-12 text-center text-xs text-ink-soft">
         Estimates are Bureau Twelve&rsquo;s private guidance, not offers. Ask Andy for a formal valuation.
       </p>
