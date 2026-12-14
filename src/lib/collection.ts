@@ -18,6 +18,39 @@ export function currentValue(w: Pick<WatchWithDetails, "valuations"> & { market_
   return null;
 }
 
+/** The Bureau Twelve Market Estimate for a watch: a retail range, its midpoint and date. */
+export function marketEstimate(w: { market_estimates?: MarketEstimate[] }) {
+  const e = latestEstimate(w.market_estimates);
+  if (!e) return null;
+  const mid = e.retail_estimate ?? (e.retail_low != null && e.retail_high != null ? (Number(e.retail_low) + Number(e.retail_high)) / 2 : null);
+  const low = e.retail_low ?? mid;
+  const high = e.retail_high ?? mid;
+  if (low == null || high == null) return null;
+  return { low: Number(low), high: Number(high), mid: (Number(low) + Number(high)) / 2, date: e.created_at.slice(0, 10), estimate: e };
+}
+
+/** Estimated collection value: sum of market-estimate midpoints, with how many pieces it covers. */
+export function estimatedTotal(watches: { market_estimates?: MarketEstimate[] }[]) {
+  let total = 0;
+  let counted = 0;
+  let asOf: string | null = null;
+  for (const w of watches) {
+    const m = marketEstimate(w);
+    if (!m) continue;
+    total += m.mid;
+    counted += 1;
+    if (!asOf || m.date > asOf) asOf = m.date;
+  }
+  return { total, counted, of: watches.length, asOf };
+}
+
+/** "$21,500–$27,000", compact for tight spaces when asked. */
+export function formatRange(low: number, high: number, compact = false) {
+  const f = (n: number) =>
+    compact && n >= 1000 ? `$${(Math.round(n / 100) / 10).toString().replace(/\.0$/, "")}k` : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+  return low === high ? f(low) : `${f(low)}–${f(high)}`;
+}
+
 /** Oldest to newest. */
 export function sortedValuations(v: Valuation[]) {
   return [...v].sort((a, b) => a.valued_on.localeCompare(b.valued_on));

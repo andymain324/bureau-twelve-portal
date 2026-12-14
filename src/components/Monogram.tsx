@@ -8,9 +8,19 @@ export function Monogram({ size = 44, className = "" }: { size?: number; classNa
   );
 }
 
-/** Top-bar logo: Andy's full logo artwork, used as designed (no rebuilt text lockup). */
-export function Wordmark({ light = false, href }: { light?: boolean; href?: string }) {
-  const logo = <FullLogo light={light} width={190} />;
+/** Top-bar logo: the wordmark + tagline band cropped straight from Andy's logo artwork
+ *  (public/brand/wordmark-*.png), so the slim header stays as designed. */
+export function Wordmark({ light = false, href, width = 150 }: { light?: boolean; href?: string; width?: number }) {
+  const logo = (
+    <Image
+      src={light ? "/brand/wordmark-light.png" : "/brand/wordmark-dark.png"}
+      alt="Bureau Twelve, Luxury Timepieces"
+      width={1008}
+      height={181}
+      style={{ width, height: "auto" }}
+      priority
+    />
+  );
   return href ? (
     <Link href={href} aria-label="Bureau Twelve, home" className="block transition-opacity hover:opacity-85">
       {logo}

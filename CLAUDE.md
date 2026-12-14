@@ -25,6 +25,24 @@ directly; the portal holds their collection records, valuations, wishlist, and A
 - Type: **Libre Baskerville** headings (the logo's wordmark font); **Inter** body (the logo's tagline font).
   Small spaced uppercase labels use `.eyebrow`. Hairline gold rules (`.hairline`).
 - Generous whitespace, no clutter, no bright UI colours, no icons for decoration.
+- **Design rules (Andy's polish review, Dec 14 2026). Every screen follows these:**
+  - Palette stays deep green / warm cream / brass; serif headlines; small tracked uppercase labels (`.eyebrow`).
+  - **Header is whisper-thin** (`src/components/SiteHeader.tsx`, shared by client + admin): ~56–64px, small wordmark
+    (`public/brand/wordmark-*.png`, cropped from Andy's logo art, never rebuilt in type), inline nav, name + sign out.
+    Logo links home. Reclaim the screen for content.
+  - **Photos:** every watch photo is shown through `WatchFrame` (`src/components/WatchFrame.tsx`): fixed aspect ratio
+    (default 4:5), warm cream matte, cropped to fill, optional crop focus/zoom. Never a bare image, never a stark white
+    rectangle. Empty slot = small, subtle dial motif on green; it must not dominate the card. Where clients add photos,
+    show the quiet guidance: "Natural light, plain surface, straight on — we'll take care of the rest."
+  - **Valuation language:** two distinct numbers, not competing valuations. (1) "Bureau Twelve Market Estimate": a
+    RETAIL market estimate shown as a range, with date, liquidity (Liquid / Steady / Slow), 2–3 line market note,
+    optional "Andy's note", and small print "Automated estimate from public market data, refreshed monthly.
+    Indicative only — not an offer." (2) "Andy's Cash Offer": admin-entered, with expiry, framed "Paid immediately —
+    no fees, no waiting."; if none, offer a "Request Andy's cash offer" action. Collection total = sum of market
+    estimate midpoints, labelled as estimated, with its basis stated (e.g. "for 2 of your 3 pieces").
+  - **No truncated text** (wrap instead), **no "—" placeholders** (say "Estimate to come" etc., or hide the field).
+  - Forms: hairline inputs, tracked labels, custom radios/selects; no default browser controls; placeholders must fit.
+  - Work in small steps; show Andy each screen (screenshots in /mnt/project-files/polish/).
 - **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Client Portal"). A more exclusive
   "private client" layer for The Twelve is a future idea Andy is still shaping; don't build it until Andy defines it.
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { WatchPlaceholder } from "@/components/WatchPlaceholder";
+import { WatchFrame } from "@/components/WatchFrame";
 import { requireClient } from "@/lib/auth";
-import { collectionTotal, currentValue, signFileUrls, WATCH_SELECT } from "@/lib/collection";
+import { estimatedTotal, formatRange, marketEstimate, signFileUrls, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -44,7 +44,7 @@ export default async function HomePage() {
     signFileUrls(supabase, covers.flatMap((c) => (c.path ? [c.path] : []))),
     signFileUrls(supabase, wishes.flatMap((w) => (w.photo_path ? [w.photo_path] : [])), "wishlist-photos"),
   ]);
-  const { total, asOf, includesAi } = collectionTotal(watches);
+  const { total, counted, of, asOf } = estimatedTotal(watches);
   const offers = watches.filter((w) => w.cash_offers?.show_to_client);
   const awaiting = recs.filter((r) => !r.response);
   const latestRec = awaiting[0] ?? recs[0];
@@ -64,16 +64,18 @@ export default async function HomePage() {
             <dt className="eyebrow">Tier</dt>
             <dd className="mt-1.5 font-serif text-lg text-ink">{TIER_LABEL[profile.tier]}</dd>
           </div>
-          <div>
-            <dt className="eyebrow">Client no.</dt>
-            <dd className="mt-1.5 font-serif text-lg text-ink">
-              {profile.member_number != null ? String(profile.member_number).padStart(3, "0") : "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="eyebrow">Since</dt>
-            <dd className="mt-1.5 font-serif text-lg text-ink">{profile.member_since ? new Date(profile.member_since).getUTCFullYear() : "—"}</dd>
-          </div>
+          {profile.member_number != null && (
+            <div>
+              <dt className="eyebrow">Client no.</dt>
+              <dd className="mt-1.5 font-serif text-lg text-ink">{String(profile.member_number).padStart(3, "0")}</dd>
+            </div>
+          )}
+          {profile.member_since && (
+            <div>
+              <dt className="eyebrow">Since</dt>
+              <dd className="mt-1.5 font-serif text-lg text-ink">{new Date(profile.member_since).getUTCFullYear()}</dd>
+            </div>
+          )}
         </dl>
       </section>
 
@@ -81,13 +83,25 @@ export default async function HomePage() {
       <section>
         <div className="grid gap-8 bg-forest-950 px-8 py-10 text-cream-50 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center lg:px-12">
           <div>
-            <div className="text-[0.68rem] tracking-[0.22em] uppercase text-brass-300">Collection value</div>
-            <div className="mt-2 font-serif text-[2.6rem] tabular-nums">{formatMoney(total)}</div>
-            <div className="mt-2 text-xs text-cream-50/60">
-              {watches.length} {watches.length === 1 ? "timepiece" : "timepieces"}
-              {asOf && <> · as of {formatDate(asOf)}</>}
-              {includesAi && <> · includes AI-assisted estimates</>}
-            </div>
+            <div className="text-[0.66rem] tracking-[0.22em] uppercase text-brass-300">Estimated collection value</div>
+            {counted > 0 ? (
+              <div className="mt-2 font-serif text-[2.6rem] leading-none tabular-nums">{formatMoney(total)}</div>
+            ) : (
+              <div className="mt-3 font-serif text-2xl italic text-cream-50/80">Estimates to come</div>
+            )}
+            <p className="mt-3 max-w-xs text-xs leading-relaxed text-cream-50/60">
+              {counted > 0 ? (
+                <>
+                  Midpoint of Bureau Twelve market estimates
+                  {counted < of ? ` for ${counted} of your ${of} pieces` : ` across your ${of} ${of === 1 ? "piece" : "pieces"}`}
+                  {asOf && <>, latest {formatDate(asOf)}</>}.
+                </>
+              ) : (
+                <>
+                  {of} {of === 1 ? "timepiece" : "timepieces"}. Market estimates are being prepared.
+                </>
+              )}
+            </p>
             <Link
               href="/collection"
               className="mt-6 inline-block border border-brass-400/60 px-5 py-2.5 text-[0.65rem] tracking-[0.22em] uppercase text-brass-300 hover:border-brass-300 hover:text-cream-50"
@@ -96,24 +110,19 @@ export default async function HomePage() {
             </Link>
           </div>
           {covers.length > 0 ? (
-            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <ul className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 sm:gap-x-5">
               {covers.map(({ w, path }) => {
                 const src = path ? urls.get(path) : undefined;
-                const v = currentValue(w);
+                const m = marketEstimate(w);
                 return (
                   <li key={w.id}>
                     <Link href="/collection" className="group block">
-                      <div className="flex aspect-square items-center justify-center overflow-hidden bg-white ring-1 ring-brass-400/25">
-                        {src ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={src} alt={`${w.brand} ${w.model}`} className="max-h-[85%] max-w-[85%] object-contain transition group-hover:scale-105" />
-                        ) : (
-                          <WatchPlaceholder label={`${w.brand} ${w.model}`} />
-                        )}
+                      <WatchFrame src={src} alt={`${w.brand} ${w.model}`} matte="p-[6%]" className="transition group-hover:brightness-[1.03]" />
+                      <div className="mt-3 text-[0.58rem] tracking-[0.2em] uppercase text-brass-300">{w.brand}</div>
+                      <div className="font-serif text-sm leading-snug">{w.model}</div>
+                      <div className="mt-0.5 text-[0.7rem] tabular-nums text-cream-50/60">
+                        {m ? formatRange(m.low, m.high, true) : <span className="italic">Estimate to come</span>}
                       </div>
-                      <div className="mt-2 text-[0.6rem] tracking-[0.2em] uppercase text-brass-300">{w.brand}</div>
-                      <div className="truncate font-serif text-sm">{w.model}</div>
-                      <div className="text-xs tabular-nums text-cream-50/60">{formatMoney(v?.value)}</div>
                     </Link>
                   </li>
                 );
@@ -146,7 +155,7 @@ export default async function HomePage() {
               )}
               <p className="font-serif text-lg leading-snug text-ink">{latestRec.description}</p>
               {latestRec.price != null && <p className="mt-1 text-sm tabular-nums text-ink-soft">{formatMoney(latestRec.price)}</p>}
-              <p className="mt-3 line-clamp-3 font-serif italic text-ink-soft">&ldquo;{latestRec.why_note}&rdquo;</p>
+              <p className="mt-3 font-serif italic leading-relaxed text-ink-soft">&ldquo;{latestRec.why_note}&rdquo;</p>
             </>
           ) : (
             <p className="text-sm text-ink-soft">Andy&rsquo;s recommendations for you will appear here.</p>
@@ -159,15 +168,7 @@ export default async function HomePage() {
             <ul className="space-y-3">
               {wishes.map((w) => (
                 <li key={w.id} className="flex items-center gap-4">
-                  <div className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border hairline ${w.photo_path && wishUrls.get(w.photo_path) ? "bg-white" : "bg-forest-900"}`}>
-                    {w.photo_path && wishUrls.get(w.photo_path) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={wishUrls.get(w.photo_path)} alt="" className="max-h-[88%] max-w-[88%] object-contain" />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src="/brand/dial.png" alt="" className="w-1/2 opacity-60" />
-                    )}
-                  </div>
+                  <WatchFrame src={w.photo_path ? wishUrls.get(w.photo_path) : undefined} alt={`${w.brand} ${w.model}`} ratio="aspect-square" matte="p-1" className="w-14 shrink-0" />
                   <div className="min-w-0">
                     <div className="text-[0.6rem] tracking-[0.2em] uppercase text-brass-600">{w.brand}</div>
                     <div className="font-serif text-ink">{w.model}</div>
