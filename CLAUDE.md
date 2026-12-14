@@ -40,7 +40,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
   the other's data (53 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
-- **No real client data until Andy has completed the two-client login test** (Phase 1 sign-off).
+- Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
 Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
@@ -69,7 +69,7 @@ Phase 1 (current) — build one screen at a time, stop after each for Andy's rev
    position), recommendations (with photo), request status; `/admin/requests` all requests. ✅ built
    Uploads go browser → Supabase Storage directly (avoids server body limits), then a server action records the row.
    New client logins are created by Andy in Supabase (Authentication → Users → Add user); in-app invites come later.
-Then: two-client security walkthrough with Andy.
+Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (Andy, on the Vercel preview, both fictional logins + admin).
 
 ### Later phases (Andy's plan, Dec 11 2026; all 10 "edge ideas" approved). Build only when Andy says go.
 - **Phase 2 — Inventory, tiered first-look windows, Off-Market Board.** Client screen of Andy's featured in-stock
