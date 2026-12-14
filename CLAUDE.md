@@ -16,7 +16,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
 
 ## Design (brand restyle, Dec 14 2026, from Andy's logo files)
 - Brand: Bureau Twelve, "Luxury Timepieces". Public site bureautwelve.com is built on **Showit** (black/cream/champagne);
-  client portal will live at **`clients.bureautwelve.com`** (Andy approved Dec 14 2026; CNAME to Vercel, not set up yet) linked from a button in the Showit menu.
+  client portal will live at **`clients.bureautwelve.com`** (Andy approved Dec 14 2026; domain registered at **GoDaddy**; CNAME to Vercel, not set up yet) linked from a button in the Showit menu.
 - Logo files (from Andy) in `public/brand/`: `logo-light.png` (for green/dark backgrounds), `logo-dark.png` (for cream),
   `dial.png` (dial mark alone: top bar + photo placeholder). Browser icon `src/app/icon.png` = round stacked logo.
 - Palette in `src/app/globals.css`: deep green (`forest-*`) is the bold accent (top bar, login, main buttons, photo
