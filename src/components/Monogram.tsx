@@ -7,21 +7,9 @@ export function Monogram({ size = 44, className = "" }: { size?: number; classNa
   );
 }
 
-/** Dial + wordmark lockup for the top bar. */
+/** Top-bar logo: Andy's full logo artwork, used as designed (no rebuilt text lockup). */
 export function Wordmark({ light = false }: { light?: boolean }) {
-  return (
-    <div className="flex items-center gap-4">
-      <Monogram size={76} />
-      <div className="leading-tight">
-        <div className={`font-serif text-xl font-bold tracking-[0.08em] uppercase ${light ? "text-cream-50" : "text-ink"}`}>
-          Bureau Twelve
-        </div>
-        <div className={`mt-1 text-[0.58rem] tracking-[0.38em] uppercase ${light ? "text-brass-300" : "text-brass-600"}`}>
-          Luxury Timepieces
-        </div>
-      </div>
-    </div>
-  );
+  return <FullLogo light={light} width={190} />;
 }
 
 /** The full logo, as supplied: light version for green/dark backgrounds, dark version for cream. */
