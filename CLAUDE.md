@@ -16,15 +16,17 @@ directly; the portal holds their collection records, valuations, wishlist, and A
 
 ## Design (brand restyle, Dec 14 2026, from Andy's logo files)
 - Brand: Bureau Twelve, "Luxury Timepieces". Public site bureautwelve.com is built on **Showit** (black/cream/champagne);
-  plan is a members' area at `members.bureautwelve.com` (CNAME to Vercel) linked from a "Members" button in the Showit menu.
+  plan is a client area on a bureautwelve.com subdomain (name to confirm with Andy, e.g. `clients.`) (CNAME to Vercel) linked from a button in the Showit menu.
 - Logo files (from Andy) in `public/brand/`: `logo-light.png` (for green/dark backgrounds), `logo-dark.png` (for cream),
   `dial.png` (dial mark alone: top bar + photo placeholder). Browser icon `src/app/icon.png` = round stacked logo.
-- Palette in `src/app/globals.css`: deep green (`forest-*`) is the bold members' accent (top bar, login, main buttons, photo
+- Palette in `src/app/globals.css`: deep green (`forest-*`) is the bold accent (top bar, login, main buttons, photo
   panels); warm cream (`cream-*`) page background; champagne/rose gold from the logo (`brass-300..700`, names kept);
   near-black `ink` for headings.
 - Type: **Libre Baskerville** headings (the logo's wordmark font); **Inter** body (the logo's tagline font).
   Small spaced uppercase labels use `.eyebrow`. Hairline gold rules (`.hairline`).
 - Generous whitespace, no clutter, no bright UI colours, no icons for decoration.
+- **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Client Portal"). A more exclusive
+  "private client" layer for The Twelve is a future idea Andy is still shaping; don't build it until Andy defines it.
 
 ## Stack
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS v4. Note: in Next 16 `middleware.ts` is called `src/proxy.ts`.

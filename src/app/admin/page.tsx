@@ -62,7 +62,7 @@ export default async function AdminClientsPage() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b hairline">
-                {["Client", "Tier", "Member", "Pieces", "Est. value", "Open requests", "Interested in"].map((h) => (
+                {["Client", "Tier", "Client no.", "Pieces", "Est. value", "Open requests", "Interested in"].map((h) => (
                   <th key={h} className="eyebrow px-6 py-4 font-normal">{h}</th>
                 ))}
               </tr>
