@@ -43,6 +43,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   - **No truncated text** (wrap instead), **no "—" placeholders** (say "Estimate to come" etc., or hide the field).
   - Forms: hairline inputs, tracked labels, custom radios/selects; no default browser controls; placeholders must fit.
   - Work in small steps; show Andy each screen (screenshots in /mnt/project-files/polish/).
+- **No em dashes (—) in client-facing copy** (Andy, Dec 14: reads as AI-written). Use colons, commas or full stops.
 - **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Private Client Suite", Andy Dec 14; the portal is called the Private Client Suite in all client-facing text). A more exclusive
   "private client" layer for The Twelve is a future idea Andy is still shaping; don't build it until Andy defines it.
 
