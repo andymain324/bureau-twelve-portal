@@ -19,6 +19,11 @@ export function currentValue(w: Pick<WatchWithDetails, "valuations"> & { market_
 }
 
 /** Andy's cash offer if he has chosen to show it and it has not expired. */
+/** Andy's crop settings for a photo, in the shape WatchFrame takes. */
+export function photoCrop(f: { focus_x?: number | null; focus_y?: number | null; zoom?: number | null } | undefined) {
+  return { focus: { x: f?.focus_x ?? 50, y: f?.focus_y ?? 50 }, zoom: Number(f?.zoom ?? 1) };
+}
+
 export function liveOffer(o: { amount: number; show_to_client: boolean; expires_on: string | null; note: string | null } | null | undefined) {
   if (!o || !o.show_to_client) return null;
   if (o.expires_on && o.expires_on < new Date().toISOString().slice(0, 10)) return null;

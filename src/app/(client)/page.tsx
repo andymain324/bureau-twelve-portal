@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { WatchFrame } from "@/components/WatchFrame";
 import { requireClient } from "@/lib/auth";
-import { estimatedTotal, formatRange, liveOffer, marketEstimate, signFileUrls, WATCH_SELECT } from "@/lib/collection";
+import { estimatedTotal, formatRange, liveOffer, marketEstimate, photoCrop, signFileUrls, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -39,7 +39,10 @@ export default async function HomePage() {
   const wishes = (wishRes.data ?? []) as WishlistItem[];
   const requests = (reqRes.data ?? []) as ContactRequest[];
 
-  const covers = watches.slice(0, 4).map((w) => ({ w, path: w.watch_files.find((f) => f.kind === "photo")?.storage_path }));
+  const covers = watches.slice(0, 4).map((w) => {
+    const f = w.watch_files.find((f) => f.kind === "photo");
+    return { w, path: f?.storage_path, crop: photoCrop(f) };
+  });
   const [urls, wishUrls] = await Promise.all([
     signFileUrls(supabase, covers.flatMap((c) => (c.path ? [c.path] : []))),
     signFileUrls(supabase, wishes.flatMap((w) => (w.photo_path ? [w.photo_path] : [])), "wishlist-photos"),
@@ -111,13 +114,13 @@ export default async function HomePage() {
           </div>
           {covers.length > 0 ? (
             <ul className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 sm:gap-x-5">
-              {covers.map(({ w, path }) => {
+              {covers.map(({ w, path, crop }) => {
                 const src = path ? urls.get(path) : undefined;
                 const m = marketEstimate(w);
                 return (
                   <li key={w.id}>
                     <Link href="/collection" className="group block">
-                      <WatchFrame src={src} alt={`${w.brand} ${w.model}`} matte="p-[6%]" className="transition group-hover:brightness-[1.03]" />
+                      <WatchFrame src={src} alt={`${w.brand} ${w.model}`} focus={crop.focus} zoom={crop.zoom} matte="p-[6%]" className="transition group-hover:brightness-[1.03]" />
                       <div className="mt-3 text-[0.58rem] tracking-[0.2em] uppercase text-brass-300">{w.brand}</div>
                       <div className="font-serif text-sm leading-snug">{w.model}</div>
                       <div className="mt-0.5 text-[0.7rem] tabular-nums text-cream-50/60">

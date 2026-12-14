@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import * as A from "@/app/admin/actions";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { FileUploader } from "@/components/admin/FileUploader";
+import { PhotoCropper } from "@/components/admin/PhotoCropper";
 import { WishPhoto } from "@/components/WishPhoto";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { AdminIntelligence } from "@/components/Intelligence";
@@ -11,7 +12,7 @@ import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
-import { collectionTotal, latestEstimate, latestValuation, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
+import { collectionTotal, latestEstimate, latestValuation, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -258,25 +259,46 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                   </div>
                   <div>
                     <h4 className="eyebrow mb-3">Photos &amp; documents</h4>
-                    {w.watch_files.length === 0 ? (
-                      <p className="text-sm text-ink-soft">None yet.</p>
-                    ) : (
-                      <ul className="space-y-2 text-sm">
-                        {w.watch_files.map((f) => (
-                          <li key={f.id} className="flex items-center justify-between gap-3">
-                            <span className="flex items-center gap-3">
-                              {f.kind === "photo" && urls.get(f.storage_path) && (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={urls.get(f.storage_path)} alt="" className="h-10 w-10 border hairline object-cover" />
-                              )}
-                              <a href={urls.get(f.storage_path)} target="_blank" rel="noreferrer" className="border-b border-brass-400/40">
-                                {f.label}
-                              </a>
-                              <span className="text-xs text-ink-soft">{f.kind}{f.uploaded_by === id && " · from client"}</span>
-                            </span>
-                            <ConfirmDelete action={A.deleteWatchFile.bind(null, id, f.id)} label="Remove" question="Remove this file?" />
-                          </li>
-                        ))}
+                    {w.watch_files.length === 0 && <p className="text-sm text-ink-soft">None yet.</p>}
+                    {w.watch_files.filter((f) => f.kind === "photo" && urls.get(f.storage_path)).length > 0 && (
+                      <ul className="space-y-6">
+                        {w.watch_files
+                          .filter((f) => f.kind === "photo" && urls.get(f.storage_path))
+                          .map((f) => {
+                            const c = photoCrop(f);
+                            return (
+                              <li key={f.id} className="border-b hairline pb-6">
+                                <PhotoCropper
+                                  clientId={id}
+                                  watchId={w.id}
+                                  fileId={f.id}
+                                  src={urls.get(f.storage_path)!}
+                                  label={`${f.label}${f.uploaded_by === id ? " · from client" : ""}`}
+                                  initial={{ x: c.focus.x, y: c.focus.y, zoom: c.zoom }}
+                                />
+                                <div className="mt-3 text-right">
+                                  <ConfirmDelete action={A.deleteWatchFile.bind(null, id, f.id)} label="Remove photo" question="Remove this photo?" />
+                                </div>
+                              </li>
+                            );
+                          })}
+                      </ul>
+                    )}
+                    {w.watch_files.some((f) => f.kind === "document") && (
+                      <ul className="mt-4 space-y-2 text-sm">
+                        {w.watch_files
+                          .filter((f) => f.kind === "document")
+                          .map((f) => (
+                            <li key={f.id} className="flex items-center justify-between gap-3">
+                              <span className="flex items-center gap-3">
+                                <a href={urls.get(f.storage_path)} target="_blank" rel="noreferrer" className="border-b border-brass-400/40">
+                                  {f.label}
+                                </a>
+                                <span className="text-xs text-ink-soft">document{f.uploaded_by === id && " · from client"}</span>
+                              </span>
+                              <ConfirmDelete action={A.deleteWatchFile.bind(null, id, f.id)} label="Remove" question="Remove this file?" />
+                            </li>
+                          ))}
                       </ul>
                     )}
                     <div className="mt-4">

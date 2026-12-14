@@ -2,7 +2,7 @@ import { SignalSelector } from "@/components/SignalSelector";
 import { OwnWatchTools } from "@/components/OwnWatchTools";
 import { WatchGallery } from "@/components/WatchGallery";
 import { CashOfferPanel, MarketEstimateBlock } from "@/components/Intelligence";
-import { latestEstimate } from "@/lib/collection";
+import { latestEstimate, photoCrop } from "@/lib/collection";
 import type { WatchWithDetails } from "@/lib/types";
 
 export function WatchCard({
@@ -25,7 +25,7 @@ export function WatchCard({
   const documents = watch.watch_files.filter((f) => f.kind === "document");
   const gallery = photos.flatMap((p) => {
     const src = urls.get(p.storage_path);
-    return src ? [{ id: p.id, src, label: p.label }] : [];
+    return src ? [{ id: p.id, src, label: p.label, ...photoCrop(p) }] : [];
   });
   const title = `${watch.brand} ${watch.model}`;
 

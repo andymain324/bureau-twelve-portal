@@ -152,6 +152,35 @@ export async function deleteWatchFile(clientId: string, fileId: string): Promise
   return fail(error);
 }
 
+/** Andy re-crops a photo: crop centre (0–100 %) and zoom (1–3). */
+export async function saveCrop(clientId: string, fileId: string, x: number, y: number, zoom: number): Promise<Result> {
+  const supabase = await db();
+  const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo));
+  const { error } = await supabase
+    .from("watch_files")
+    .update({ focus_x: Math.round(clamp(x, 0, 100)), focus_y: Math.round(clamp(y, 0, 100)), zoom: Math.round(clamp(zoom, 1, 3) * 100) / 100 })
+    .eq("id", fileId)
+    .eq("kind", "photo");
+  refresh(clientId);
+  return fail(error);
+}
+
+/** Andy swaps in a better photo (already uploaded to `newPath`); the old file is removed and the crop reset. */
+export async function replacePhoto(clientId: string, fileId: string, newPath: string): Promise<Result> {
+  const supabase = await db();
+  const { data: old } = await supabase.from("watch_files").select("storage_path, watch_id").eq("id", fileId).single();
+  if (!old) return { error: "Photo not found." };
+  if (!newPath.startsWith(`${clientId}/${old.watch_id}/`)) return { error: "That photo is in the wrong folder." };
+  const { error } = await supabase
+    .from("watch_files")
+    .update({ storage_path: newPath, focus_x: 50, focus_y: 50, zoom: 1 })
+    .eq("id", fileId);
+  if (error) return fail(error);
+  await supabase.storage.from("watch-files").remove([old.storage_path]);
+  refresh(clientId);
+  return { error: null };
+}
+
 // ---------- Wishlist ----------
 function wishFields(f: FormData) {
   const p = int(f, "priority");

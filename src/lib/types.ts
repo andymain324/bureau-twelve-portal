@@ -34,6 +34,10 @@ export interface WatchFile {
   label: string;
   storage_path: string;
   uploaded_by: string | null;
+  /** Andy's crop: centre in % (50/50 = middle) and zoom (1 = as framed). Older rows may lack them. */
+  focus_x?: number | null;
+  focus_y?: number | null;
+  zoom?: number | null;
 }
 
 export interface Watch {

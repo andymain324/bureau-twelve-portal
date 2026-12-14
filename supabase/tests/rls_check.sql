@@ -124,6 +124,10 @@ begin
     insert into results values (who || ': cannot record file in other client folder', ok);
     insert into public.watch_files (watch_id, kind, label, storage_path) values (my_watch, 'photo', 'Mine', me || '/' || my_watch || '/mine.jpg'); get diagnostics n = row_count;
     insert into results values (who || ': CAN add a photo to own watch', n = 1);
+    update public.watch_files set zoom = 2 where watch_id = my_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot re-crop or repoint photos (Andy only)', n = 0);
+    update public.watch_files set storage_path = other || '/' || other_watch || '/x.jpg' where watch_id = my_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot repoint a file to another client''s folder', n = 0);
     delete from public.watch_files where storage_path = me || '/' || my_watch || '/andy-test.pdf'; get diagnostics n = row_count;
     insert into results values (who || ': cannot delete Andy''s files', n = 0);
     delete from public.watch_files where storage_path = me || '/' || my_watch || '/mine.jpg'; get diagnostics n = row_count;
