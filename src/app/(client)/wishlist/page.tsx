@@ -44,10 +44,12 @@ export default async function WishlistPage() {
                       <h2 className="mt-1 text-2xl text-ink">{w.model}</h2>
                       {w.reference && <p className="mt-0.5 text-sm text-ink-soft">Ref. {w.reference}</p>}
                     </div>
-                    <div className="ml-auto text-right">
-                      <div className="eyebrow">Target budget</div>
-                      <div className="mt-1 font-serif text-xl tabular-nums text-ink">{formatMoney(w.target_budget)}</div>
-                    </div>
+                    {w.target_budget != null && (
+                      <div className="ml-auto text-right">
+                        <div className="eyebrow">Target budget</div>
+                        <div className="mt-1 font-serif text-xl tabular-nums text-ink">{formatMoney(w.target_budget)}</div>
+                      </div>
+                    )}
                   </div>
                   {w.notes && <p className="mt-3 max-w-prose font-serif text-lg italic text-ink-soft">{w.notes}</p>}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-ink-soft">

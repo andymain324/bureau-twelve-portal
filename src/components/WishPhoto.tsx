@@ -67,20 +67,22 @@ export function WishPhoto({
         onClick={() => fileRef.current?.click()}
         disabled={busy}
         title={src ? "Change photo" : "Add a photo"}
-        className={`group relative flex ${box} items-center justify-center overflow-hidden border hairline ${src ? "bg-white" : "bg-forest-900"}`}
+        className={`group relative block ${box} bg-cream-100 p-[6%] shadow-[inset_0_0_0_1px_rgba(169,142,112,0.25)]`}
       >
-        {src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={label} className="max-h-[88%] max-w-[88%] object-contain" />
-        ) : (
-          <Image src="/brand/dial.png" alt="" width={240} height={134} className="h-auto w-1/2 opacity-60" />
-        )}
-        <span
-          className={`absolute inset-x-0 bottom-0 bg-forest-950/85 py-1 text-center text-[0.55rem] tracking-[0.2em] uppercase text-brass-300 transition ${
-            src ? "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" : ""
-          }`}
-        >
-          {busy ? "Uploading…" : src ? "Change" : "Add photo"}
+        <span className={`relative flex h-full w-full items-center justify-center overflow-hidden ${src ? "bg-cream-200" : "bg-forest-900"}`}>
+          {src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={src} alt={label} className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <Image src="/brand/dial.png" alt="" width={240} height={134} className="h-auto w-[30%] opacity-40" />
+          )}
+          <span
+            className={`absolute inset-x-0 bottom-0 bg-forest-950/85 py-1 text-center text-[0.55rem] tracking-[0.2em] uppercase text-brass-300 transition ${
+              src ? "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" : ""
+            }`}
+          >
+            {busy ? "Uploading…" : src ? "Change" : "Add photo"}
+          </span>
         </span>
       </button>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onPick(e.target.files?.[0])} />
