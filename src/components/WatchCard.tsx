@@ -1,10 +1,8 @@
 import { SignalSelector } from "@/components/SignalSelector";
-import { Sparkline } from "@/components/Sparkline";
 import { OwnWatchTools } from "@/components/OwnWatchTools";
 import { WatchGallery } from "@/components/WatchGallery";
-import { CashOfferBlock, IntelligenceBlock } from "@/components/Intelligence";
-import { currentValue, latestEstimate, sortedValuations } from "@/lib/collection";
-import { formatDate, formatMoney } from "@/lib/format";
+import { CashOfferPanel, MarketEstimateBlock } from "@/components/Intelligence";
+import { latestEstimate } from "@/lib/collection";
 import type { WatchWithDetails } from "@/lib/types";
 
 export function WatchCard({
@@ -12,15 +10,16 @@ export function WatchCard({
   urls,
   signalEditable = true,
   clientId,
+  offerRequested = false,
 }: {
   watch: WatchWithDetails;
   urls: Map<string, string>;
   signalEditable?: boolean;
   /** When set, the viewing client gets their own add-photo / edit tools. */
   clientId?: string;
+  /** An open cash-offer request from this client already exists for this watch. */
+  offerRequested?: boolean;
 }) {
-  const history = sortedValuations(watch.valuations);
-  const current = currentValue(watch);
   const estimate = latestEstimate(watch.market_estimates);
   const photos = watch.watch_files.filter((f) => f.kind === "photo");
   const documents = watch.watch_files.filter((f) => f.kind === "document");
@@ -31,7 +30,7 @@ export function WatchCard({
   const title = `${watch.brand} ${watch.model}`;
 
   return (
-    <article className="grid border hairline bg-cream-50 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <article className="grid border hairline bg-cream-50 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
       <WatchGallery photos={gallery} title={title} />
 
       <div className="flex flex-col gap-8 p-8 lg:p-10">
@@ -47,47 +46,12 @@ export function WatchCard({
           {watch.specs && <p className="mt-1 text-xs text-ink-soft/80">{watch.specs}</p>}
         </header>
 
-        <div className="flex flex-wrap items-end justify-between gap-6 border-y hairline py-5">
-          <div>
-            <div className="eyebrow">Estimated value</div>
-            <div className="mt-1 font-serif text-3xl text-ink">{formatMoney(current?.value)}</div>
-            <div className="mt-1 text-xs text-ink-soft">
-              {!current
-                ? "Valuation in preparation"
-                : current.source === "andy"
-                  ? `Andy's valuation · ${formatDate(current.date)}`
-                  : `Bureau Twelve Intelligence · ${formatDate(current.date)}`}
-            </div>
-          </div>
-          <Sparkline valuations={history} />
+        <div className="grid gap-8 border-t hairline pt-6 lg:grid-cols-2">
+          <MarketEstimateBlock estimate={estimate} andyNote={watch.watch_notes?.note} />
+          <CashOfferPanel watchId={watch.id} offer={watch.cash_offers} timeToSell={estimate?.time_to_sell} requested={offerRequested} />
         </div>
 
-        {(estimate || watch.cash_offers?.show_to_client) && (
-          <div className="grid gap-6 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <IntelligenceBlock estimate={estimate} />
-            <CashOfferBlock offer={watch.cash_offers} />
-          </div>
-        )}
-
-        <div className="grid gap-8 sm:grid-cols-2">
-          <section>
-            <h3 className="eyebrow mb-3">Valuation history</h3>
-            {history.length === 0 ? (
-              <p className="text-sm text-ink-soft">None yet.</p>
-            ) : (
-              <ul className="space-y-2.5 text-sm">
-                {[...history].reverse().map((v) => (
-                  <li key={v.id}>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-ink-soft">{formatDate(v.valued_on)}</span>
-                      <span className="tabular-nums">{formatMoney(v.estimated_value)}</span>
-                    </div>
-                    {v.note && <p className="mt-0.5 font-serif text-[0.95rem] italic text-ink-soft">{v.note}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+        <div>
           <section>
             <h3 className="eyebrow mb-3">Documents</h3>
             {documents.length === 0 ? (

@@ -1,7 +1,7 @@
 import { OwnWatchForm } from "@/components/OwnWatchForm";
 import { WatchCard } from "@/components/WatchCard";
 import { requireClient } from "@/lib/auth";
-import { collectionTotal, signFileUrls, WATCH_SELECT } from "@/lib/collection";
+import { estimatedTotal, signFileUrls, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { WatchWithDetails } from "@/lib/types";
@@ -19,7 +19,22 @@ export default async function MyCollectionPage() {
     .order("created_at", { ascending: true });
   const watches = (data ?? []) as WatchWithDetails[];
   const urls = await signFileUrls(supabase, watches.flatMap((w) => w.watch_files.map((f) => f.storage_path)));
-  const { total, asOf, includesAi } = collectionTotal(watches);
+  const { total, counted, of, asOf } = estimatedTotal(watches);
+  // Open cash-offer requests, so a request already sent shows as sent (only if newer than any posted offer).
+  const { data: reqs } = await supabase
+    .from("contact_requests")
+    .select("watch_id, created_at")
+    .eq("client_id", profile.id)
+    .eq("type", "cash_offer")
+    .neq("status", "closed");
+  const requested = new Set(
+    (reqs ?? [])
+      .filter((r) => {
+        const w = watches.find((x) => x.id === r.watch_id);
+        return w && (!w.cash_offers || r.created_at > w.cash_offers.updated_at);
+      })
+      .map((r) => r.watch_id as string),
+  );
 
   return (
     <div>
@@ -31,12 +46,16 @@ export default async function MyCollectionPage() {
           </h1>
         </div>
         <div className="md:text-right">
-          <div className="eyebrow">Total estimated collection value</div>
-          <div className="mt-2 font-serif text-[2.6rem] text-ink tabular-nums">{formatMoney(total)}</div>
+          <div className="eyebrow">Estimated collection value</div>
+          {counted > 0 ? (
+            <div className="mt-2 font-serif text-[2.6rem] text-ink tabular-nums">{formatMoney(total)}</div>
+          ) : (
+            <div className="mt-2 font-serif text-2xl italic text-ink-soft">Estimates to come</div>
+          )}
           <div className="mt-2 text-xs text-ink-soft">
-            {watches.length} {watches.length === 1 ? "timepiece" : "timepieces"}
-            {asOf && <> · latest estimate {formatDate(asOf)}</>}
-            {includesAi && <> · includes Bureau Twelve Intelligence estimates</>}
+            {counted > 0
+              ? `Midpoint of Bureau Twelve market estimates${counted < of ? ` for ${counted} of your ${of} pieces` : ` across your ${of} ${of === 1 ? "piece" : "pieces"}`}${asOf ? `, latest ${formatDate(asOf)}` : ""}.`
+              : `${of} ${of === 1 ? "timepiece" : "timepieces"}. Market estimates are being prepared.`}
           </div>
         </div>
       </section>
@@ -48,7 +67,7 @@ export default async function MyCollectionPage() {
       ) : (
         <div className="space-y-12">
           {watches.map((w) => (
-            <WatchCard key={w.id} watch={w} urls={urls} clientId={profile.id} />
+            <WatchCard key={w.id} watch={w} urls={urls} clientId={profile.id} offerRequested={requested.has(w.id)} />
           ))}
         </div>
       )}
@@ -56,7 +75,7 @@ export default async function MyCollectionPage() {
         <OwnWatchForm startOpen={watches.length === 0} />
       </div>
       <p className="mt-12 text-center text-xs text-ink-soft">
-        Estimates are Bureau Twelve&rsquo;s private guidance, not offers. Ask Andy for a formal valuation.
+        Market estimates are automated and indicative only. Andy&rsquo;s cash offers are firm until their expiry date.
       </p>
     </div>
   );

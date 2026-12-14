@@ -71,7 +71,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (118 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (128 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
@@ -141,7 +141,13 @@ Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (And
   (`vercel.json`, `/api/cron/estimates`) refreshes up to 6 watches older than `ESTIMATE_REFRESH_DAYS` (default 30);
   new client watches are estimated right after adding; admin has "Refresh now"/"Refresh all estimates".
   (3) `cash_offers` (one per watch): Andy's manual offer, visible to the client only when "show" is ticked.
-  Card value = Andy's valuation if any, else the AI retail estimate, always labelled + dated + "may contain errors".
+  **Dec 14 display rework (migration `20261214000500_estimate_display.sql`, Andy):** clients never see Andy's own
+  valuations (the `valuations` table is now Andy's private record). Client card shows only (1) the Bureau Twelve Market
+  Estimate: deliberately CONSERVATIVE retail range (prompt weights sold prices, estimate in lower half), liquidity,
+  typical time to sell ("60–90 days", "3–6 months"...), market note, optional `watch_notes` "Andy's note" (admin-only
+  write); and (2) Andy's Cash Offer (`cash_offers.expires_on`; `liveOffer()` hides expired/unshown) framed as the price
+  of immediacy vs the time to sell + fees, with "I'd like to proceed"; or "Request Andy's cash offer" (files a
+  `cash_offer` contact request via `requestCashOffer`). Totals = sum of estimate midpoints (`estimatedTotal`).
   Verified working on the preview Dec 14 2026 (estimate + lookup). Andy: UI needs a polish pass across the board.
   Cost estimate: roughly $0.15–0.30 per valuation, 5–10¢ per lookup. Env vars: `ANTHROPIC_API_KEY`, `CRON_SECRET`.
 - Why Claude Code over Lovable (Andy's call): ownership of code in his GitHub, higher design ceiling, same Supabase.
@@ -155,7 +161,7 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos. Seed applied. Privacy test 118/118 on the live project (Dec 14, after wishlist_photos).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display. Seed applied. Privacy test 118/118 on the live project (Dec 14, after wishlist_photos).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 

@@ -70,6 +70,8 @@ function WishFields({ w }: { w?: WishlistItem }) {
 // Estimate refreshes and look-ups run as server actions from this page.
 export const maxDuration = 300;
 
+const defaultExpiry = () => new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+
 export default async function AdminClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -210,11 +212,22 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                       />
                     </div>
                     <AdminIntelligence estimate={est} trade={est ? trades.get(est.id) ?? null : null} />
+                    <form action={A.saveWatchNote.bind(null, id, w.id)} className="mt-5 flex flex-wrap items-end gap-4">
+                      <Field
+                        label="Your note under the estimate (client sees)"
+                        name="andy_note"
+                        defaultValue={w.watch_notes?.note}
+                        placeholder="e.g. Strong example: I'd place yours at the top of the range"
+                        className="min-w-[16rem] flex-1"
+                      />
+                      <SaveButton>Save note</SaveButton>
+                    </form>
                   </div>
                   <form action={A.saveCashOffer.bind(null, id, w.id)} className="space-y-4">
                     <h4 className="eyebrow">Your cash offer</h4>
                     <Field label="Amount (USD)" name="amount" defaultValue={offer?.amount} placeholder="Leave empty for no offer" />
                     <Field label="Note to client" name="note" defaultValue={offer?.note} />
+                    <Field label="Valid until" name="expires_on" type="date" defaultValue={offer?.expires_on ?? defaultExpiry()} />
                     <label className="flex items-center gap-2 text-sm">
                       <input type="checkbox" name="show_to_client" defaultChecked={offer?.show_to_client ?? false} />
                       Show this offer to the client
@@ -225,7 +238,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
 
                 <div className="mt-6 grid gap-8 lg:grid-cols-2">
                   <div>
-                    <h4 className="eyebrow mb-3">Valuations</h4>
+                    <h4 className="eyebrow mb-3">Your valuations · private, not shown to client</h4>
                     <ul className="space-y-2 text-sm">
                       {history.map((v) => (
                         <li key={v.id} className="flex items-baseline justify-between gap-3">

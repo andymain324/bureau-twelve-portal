@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { WatchFrame } from "@/components/WatchFrame";
 import { requireClient } from "@/lib/auth";
-import { estimatedTotal, formatRange, marketEstimate, signFileUrls, WATCH_SELECT } from "@/lib/collection";
+import { estimatedTotal, formatRange, liveOffer, marketEstimate, signFileUrls, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -45,7 +45,7 @@ export default async function HomePage() {
     signFileUrls(supabase, wishes.flatMap((w) => (w.photo_path ? [w.photo_path] : [])), "wishlist-photos"),
   ]);
   const { total, counted, of, asOf } = estimatedTotal(watches);
-  const offers = watches.filter((w) => w.cash_offers?.show_to_client);
+  const offers = watches.filter((w) => liveOffer(w.cash_offers));
   const awaiting = recs.filter((r) => !r.response);
   const latestRec = awaiting[0] ?? recs[0];
   const openRequests = requests.filter((r) => r.status !== "closed").length;

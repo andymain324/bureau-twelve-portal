@@ -265,7 +265,17 @@ export async function saveCashOffer(clientId: string, watchId: string, f: FormDa
       amount,
       note: text(f, "note", 600),
       show_to_client: f.get("show_to_client") === "on",
+      expires_on: /^\d{4}-\d{2}-\d{2}$/.test(String(f.get("expires_on") ?? "")) ? String(f.get("expires_on")) : null,
     }, { onConflict: "watch_id" });
   }
+  refresh(clientId);
+}
+
+/** Andy's optional note shown to the client under the market estimate. Empty clears it. */
+export async function saveWatchNote(clientId: string, watchId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const note = text(f, "andy_note", 300);
+  if (!note) await supabase.from("watch_notes").delete().eq("watch_id", watchId);
+  else await supabase.from("watch_notes").upsert({ watch_id: watchId, note }, { onConflict: "watch_id" });
   refresh(clientId);
 }

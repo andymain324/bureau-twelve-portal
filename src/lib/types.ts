@@ -58,8 +58,12 @@ export interface MarketEstimate {
   retail_high: number | null;
   summary: string | null;
   sources: { title: string; url: string }[];
+  liquidity: "liquid" | "steady" | "slow" | null;
+  time_to_sell: string | null;
   created_at: string;
 }
+
+export const LIQUIDITY_LABEL = { liquid: "Liquid", steady: "Steady", slow: "Slow" } as const;
 
 /** Admin-only trade figures for an estimate. */
 export interface TradeEstimate {
@@ -74,6 +78,7 @@ export interface CashOffer {
   amount: number;
   note: string | null;
   show_to_client: boolean;
+  expires_on: string | null;
   updated_at: string;
 }
 
@@ -83,6 +88,7 @@ export interface WatchWithDetails extends Watch {
   signals: { status: Signal } | null;
   market_estimates: MarketEstimate[];
   cash_offers: CashOffer | null;
+  watch_notes: { note: string } | null;
 }
 
 export const TIER_LABEL: Record<Tier, string> = {

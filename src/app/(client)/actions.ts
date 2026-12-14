@@ -20,6 +20,24 @@ export async function setSignal(watchId: string, status: Signal) {
   return { error: null };
 }
 
+/** Client asks Andy for a cash offer on one of their pieces, or says they'd like to proceed with one. */
+export async function requestCashOffer(watchId: string, proceed = false): Promise<{ error: string | null }> {
+  await requireClient();
+  const supabase = await createClient();
+  const { data: w } = await supabase.from("watches").select("brand, model").eq("id", watchId).single();
+  if (!w) return { error: "Watch not found." };
+  const { error } = await supabase.from("contact_requests").insert({
+    type: "cash_offer",
+    watch_id: watchId,
+    message: proceed
+      ? `I'd like to proceed with your cash offer on my ${w.brand} ${w.model}.`
+      : `Could you make me a cash offer on my ${w.brand} ${w.model}?`,
+  });
+  if (error) return { error: "Could not send. Please try again." };
+  revalidatePath("/", "layout");
+  return { error: null };
+}
+
 // ---------- Client-added watches (pieces bought elsewhere) ----------
 // The database decides what a client may change: only watches they added
 // themselves, and only files they uploaded. These actions just tidy input.
@@ -65,7 +83,7 @@ export async function addOwnWatch(_: AddWatchState, f: FormData): Promise<AddWat
   await supabase.from("contact_requests").insert({
     type: "question",
     watch_id: data.id,
-    message: `I've added a watch to my collection: ${fields.brand} ${fields.model}${fields.reference ? ` (Ref. ${fields.reference})` : ""}. Please add a valuation when you can.`,
+    message: `I've added a watch to my collection: ${fields.brand} ${fields.model}${fields.reference ? ` (Ref. ${fields.reference})` : ""}. I would welcome your thoughts on it.`,
   });
   // Bureau Twelve Intelligence estimate, prepared in the background after the page responds.
   after(() => refreshEstimate(data.id));

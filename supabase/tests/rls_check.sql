@@ -40,6 +40,8 @@ begin
       on conflict (watch_id) do update set amount = 50, show_to_client = false;
     insert into public.cash_offers (watch_id, amount, show_to_client) values (other_watch, 60, true)
       on conflict (watch_id) do update set amount = 60, show_to_client = true;
+    insert into public.watch_notes (watch_id, note) values (my_watch, 'mine'), (other_watch, 'theirs')
+      on conflict (watch_id) do nothing;
     perform pg_temp.act_as(me);
 
     -- Sees own data
@@ -154,6 +156,15 @@ begin
     insert into results values (who || ': cannot log lookups as other client', ok);
     -- Storage: files under the other client's folder are invisible
     select count(*) into n from storage.objects where name like other || '/%'; insert into results values (who || ': cannot see other files', n = 0);
+    -- Andy's notes under estimates (Dec 14 2026)
+    select count(*) into n from public.watch_notes where watch_id = my_watch; insert into results values (who || ': CAN see Andy''s note on own watch', n = 1);
+    select count(*) into n from public.watch_notes where watch_id = other_watch; insert into results values (who || ': cannot see Andy''s note on other watch', n = 0);
+    update public.watch_notes set note = 'hacked' where watch_id = my_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot change Andy''s note', n = 0);
+    ok := false; begin insert into public.watch_notes (watch_id, note) values (new_watch, 'self-praise'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot write a note on own added watch', ok);
+    update public.cash_offers set expires_on = '2099-01-01' where watch_id = other_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot extend a cash offer', n = 0);
   end loop;
   reset role;
   -- Logged-out visitors see nothing

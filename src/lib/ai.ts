@@ -93,20 +93,31 @@ const EstimateSchema = z.object({
   trade: z.object({ low: money, high: money, estimate: money }),
   summary: z.string().max(1200),
   trade_note: z.string().max(1200).nullable(),
+  liquidity: z.enum(["liquid", "steady", "slow"]).nullable().catch(null),
+  time_to_sell: z.string().max(40).nullable().catch(null),
 });
 export type MarketEstimate = z.infer<typeof EstimateSchema> & { sources: Source[]; model: string };
 
 const ESTIMATE_SYSTEM = `You prepare market value estimates for pre-owned luxury wristwatches for a private watch dealer (Bureau Twelve, USA). Values are in US dollars.
-Search the web for CURRENT asking prices and recent sold prices for this exact reference (dealer listings, marketplaces, auction results, price-tracking sites). Adjust for the stated condition and what is included (box, papers).
+Search the web for CURRENT asking prices and recent SOLD prices for this exact reference (dealer listings, marketplaces, auction results, price-tracking sites). Adjust for the stated condition and what is included (box, papers).
+Be deliberately CONSERVATIVE. The dealer would much rather a client be pleasantly surprised than disappointed:
+- Weight recent sold prices above asking prices (asking prices overstate the market).
+- The retail range should cover what this watch would realistically achieve from a reputable dealer or a well-run private sale; its low end should be a price that would very likely be achieved.
+- The single retail estimate sits in the lower half of that range. When evidence is thin or mixed, lean lower and widen the range.
 Give two figures, each with a low–high range and a single best estimate:
-- retail: what a collector would typically pay a reputable dealer today.
-- trade: what a dealer would typically pay to buy it for stock (usually meaningfully below retail).
-If the evidence is thin, widen the ranges and say so. Never invent precision. If you truly cannot find this reference, use null values.
+- retail: what a collector would realistically pay for it today (conservative, as above).
+- trade: what a dealer would typically pay to buy it for stock (meaningfully below retail).
+Also judge how quickly it sells:
+- liquidity: "liquid" (sells fast, deep demand), "steady" (normal demand) or "slow" (thin demand, niche).
+- time_to_sell: typical time for a private seller to sell at the retail estimate, as one of "under 30 days", "30–60 days", "60–90 days", "3–6 months", "6–12 months".
+Never invent precision. If you truly cannot find this reference, use null values.
 Reply with only a JSON object inside <json></json> tags:
 {"retail": {"low": number|null, "high": number|null, "estimate": number|null},
  "trade": {"low": number|null, "high": number|null, "estimate": number|null},
- "summary": string,  // 1–3 sentences for the client: what the market is doing for this reference. No mention of trade prices.
- "trade_note": string|null}  // 1–2 sentences for the dealer only: liquidity, demand, anything affecting a buy price.`;
+ "liquidity": "liquid"|"steady"|"slow"|null,
+ "time_to_sell": string|null,
+ "summary": string,  // For the client: at most 2 short sentences (under 260 characters) on what the market is doing for this reference. Calm, factual. No trade prices, no sources named.
+ "trade_note": string|null}  // 1–2 sentences for the dealer only: demand, anything affecting a buy price.`;
 
 export type WatchForEstimate = {
   brand: string;

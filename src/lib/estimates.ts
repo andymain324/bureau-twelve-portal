@@ -64,6 +64,8 @@ async function saveEstimate(db: ReturnType<typeof serverDb>, w: QueueRow) {
       p_trade_note: e.trade_note,
       p_sources: e.sources,
       p_model: e.model,
+      p_liquidity: e.liquidity,
+      p_time_to_sell: e.time_to_sell,
     });
     return { error: error ? "Could not save the estimate." : null };
   } catch (err) {

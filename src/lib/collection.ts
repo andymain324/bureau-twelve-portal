@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MarketEstimate, Valuation, WatchWithDetails } from "@/lib/types";
 
 export const WATCH_SELECT =
-  "*, valuations(*), watch_files(*), signals(status), market_estimates(id, retail_estimate, retail_low, retail_high, summary, sources, created_at), cash_offers(amount, note, show_to_client, updated_at)";
+  "*, valuations(*), watch_files(*), signals(status), market_estimates(id, retail_estimate, retail_low, retail_high, summary, sources, liquidity, time_to_sell, created_at), cash_offers(amount, note, show_to_client, expires_on, updated_at), watch_notes(note)";
 
 /** Newest Bureau Twelve Intelligence estimate, if any. */
 export function latestEstimate(e: MarketEstimate[] | null | undefined) {
@@ -16,6 +16,13 @@ export function currentValue(w: Pick<WatchWithDetails, "valuations"> & { market_
   const e = latestEstimate(w.market_estimates);
   if (e?.retail_estimate != null) return { value: Number(e.retail_estimate), date: e.created_at.slice(0, 10), source: "ai" as const };
   return null;
+}
+
+/** Andy's cash offer if he has chosen to show it and it has not expired. */
+export function liveOffer(o: { amount: number; show_to_client: boolean; expires_on: string | null; note: string | null } | null | undefined) {
+  if (!o || !o.show_to_client) return null;
+  if (o.expires_on && o.expires_on < new Date().toISOString().slice(0, 10)) return null;
+  return o;
 }
 
 /** The Bureau Twelve Market Estimate for a watch: a retail range, its midpoint and date. */
