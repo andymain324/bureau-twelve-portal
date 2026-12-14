@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import * as A from "@/app/admin/actions";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { FileUploader } from "@/components/admin/FileUploader";
+import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
@@ -31,7 +32,7 @@ function WatchFields({ w, p }: { w?: WatchWithDetails; p?: Private }) {
       <Field label="Reference" name="reference" defaultValue={w?.reference} />
       <Field label="Year" name="year" type="number" defaultValue={w?.year} />
       <Field label="Purchase date" name="purchase_date" type="date" defaultValue={w?.purchase_date} />
-      <Field label="Condition" name="condition" defaultValue={w?.condition} />
+      <WatchOptionSelects condition={w?.condition} includes={w?.includes} selectClass={adminInput} />
       <Field label="Serial · admin only" name="serial" defaultValue={p?.serial} />
       <Field label="Purchase price · admin only" name="purchase_price" defaultValue={p?.purchase_price} placeholder="USD" />
     </div>
@@ -148,7 +149,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                     </div>
                     <h3 className="text-2xl text-ink">{w.model}</h3>
                     <p className="text-sm text-ink-soft">
-                      {[w.reference && `Ref. ${w.reference}`, w.year, w.condition].filter(Boolean).join(" · ")}
+                      {[w.reference && `Ref. ${w.reference}`, w.year, w.condition, w.includes].filter(Boolean).join(" · ")}
                     </p>
                     <p className="mt-1 text-xs text-ink-soft">
                       Serial {p?.serial ?? "—"} · Bought {formatDate(w.purchase_date)} for {formatMoney(p?.purchase_price)}

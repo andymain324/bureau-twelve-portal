@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addOwnWatch, type AddWatchState } from "@/app/(client)/actions";
+import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { inputClass } from "@/components/WishForm";
 import type { Watch } from "@/lib/types";
 
@@ -29,10 +30,7 @@ export function OwnWatchFields({ w }: { w?: Watch }) {
         <span className="eyebrow">Date you bought it</span>
         <input name="purchase_date" type="date" defaultValue={w?.purchase_date ?? ""} className={inputClass} />
       </label>
-      <label className="block">
-        <span className="eyebrow">Condition</span>
-        <input name="condition" maxLength={200} defaultValue={w?.condition ?? ""} placeholder="e.g. Full set, lightly worn" className={inputClass} />
-      </label>
+      <WatchOptionSelects condition={w?.condition} includes={w?.includes} selectClass={inputClass} />
     </div>
   );
 }

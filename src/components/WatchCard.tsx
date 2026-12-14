@@ -44,7 +44,7 @@ export function WatchCard({
           </div>
           <h2 className="mt-1 text-3xl text-ink">{watch.model}</h2>
           <p className="mt-1 text-sm text-ink-soft">
-            {[watch.reference && `Ref. ${watch.reference}`, watch.year, watch.condition].filter(Boolean).join(" · ")}
+            {[watch.reference && `Ref. ${watch.reference}`, watch.year, watch.condition, watch.includes].filter(Boolean).join(" · ")}
           </p>
         </header>
 

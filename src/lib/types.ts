@@ -45,6 +45,7 @@ export interface Watch {
   year: number | null;
   purchase_date: string | null;
   condition: string | null;
+  includes: string | null;
   added_by_client: boolean;
 }
 

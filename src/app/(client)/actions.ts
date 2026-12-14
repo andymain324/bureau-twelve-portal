@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireClient } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { SIGNAL_LABEL, type Signal } from "@/lib/types";
+import { cleanIncludes } from "@/lib/watch-options";
 
 /** Client sets keep / open to offers / would trade on one of their own watches. */
 export async function setSignal(watchId: string, status: Signal) {
@@ -43,6 +44,7 @@ function watchFields(f: FormData) {
     year: year(f),
     purchase_date: date(f, "purchase_date"),
     condition: text(f, "condition", 200),
+    includes: cleanIncludes(f.get("includes")),
   };
 }
 

@@ -60,7 +60,10 @@ directly; the portal holds their collection records, valuations, wishlist, and A
 Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
 - `profiles` (id = auth user) — full_name, email, phone, preferences, role, tier (client/collector/the_twelve),
   member_number, member_since. `client_notes` — admin-only notes.
-- `watches` — client_id, brand, model, reference, year, purchase_date, condition, added_by_client. `watch_private` — serial, purchase_price (admin-only).
+- `watches` — client_id, brand, model, reference, year, purchase_date, condition, includes, added_by_client. `watch_private` — serial, purchase_price (admin-only).
+  Condition uses Andy's dropdown (New / Unworn, Excellent, Very Good, Good, Fair, Poor; older free text kept);
+  `includes` is one of Complete Original Set / Box & Papers / Papers Only / Box Only / Naked / Watch Only (DB check).
+  Options live in `src/lib/watch-options.ts`.
 - `valuations` — watch_id, estimated_value, valued_on, note (many per watch, dated).
 - `signals` — one per watch (PK watch_id): keep / open_to_offers / would_trade; set by the client; private.
 - `watch_files` — watch_id, kind (photo/document), label, storage_path, uploaded_by.
@@ -116,7 +119,7 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches. Seed applied. Privacy test 83/83 on the live project (Dec 14).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes. Seed applied. Privacy test 83/83 on the live project (Dec 14).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 

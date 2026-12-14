@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { cleanIncludes } from "@/lib/watch-options";
 
 // Every action re-checks that the caller is Andy. The database's own rules
 // enforce the same thing again, so a mistake here still cannot leak data.
@@ -65,6 +66,7 @@ function watchFields(f: FormData) {
     year: int(f, "year"),
     purchase_date: date(f, "purchase_date"),
     condition: text(f, "condition", 200),
+    includes: cleanIncludes(f.get("includes")),
   };
 }
 
