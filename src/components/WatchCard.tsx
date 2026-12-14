@@ -1,7 +1,7 @@
 import { SignalSelector } from "@/components/SignalSelector";
 import { Sparkline } from "@/components/Sparkline";
 import { OwnWatchTools } from "@/components/OwnWatchTools";
-import { WatchPlaceholder } from "@/components/WatchPlaceholder";
+import { WatchGallery } from "@/components/WatchGallery";
 import { CashOfferBlock, IntelligenceBlock } from "@/components/Intelligence";
 import { currentValue, latestEstimate, sortedValuations } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -24,19 +24,15 @@ export function WatchCard({
   const estimate = latestEstimate(watch.market_estimates);
   const photos = watch.watch_files.filter((f) => f.kind === "photo");
   const documents = watch.watch_files.filter((f) => f.kind === "document");
-  const cover = photos.map((p) => urls.get(p.storage_path)).find(Boolean);
+  const gallery = photos.flatMap((p) => {
+    const src = urls.get(p.storage_path);
+    return src ? [{ id: p.id, src, label: p.label }] : [];
+  });
   const title = `${watch.brand} ${watch.model}`;
 
   return (
     <article className="grid border hairline bg-cream-50 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className="aspect-square md:aspect-auto md:min-h-[22rem]">
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt={title} className="h-full w-full object-cover" />
-        ) : (
-          <WatchPlaceholder label={title} />
-        )}
-      </div>
+      <WatchGallery photos={gallery} title={title} />
 
       <div className="flex flex-col gap-8 p-8 lg:p-10">
         <header>
@@ -113,19 +109,6 @@ export function WatchCard({
                   );
                 })}
               </ul>
-            )}
-            {photos.length > 1 && (
-              <div className="mt-5 flex gap-2">
-                {photos.slice(1, 5).map((p) => {
-                  const src = urls.get(p.storage_path);
-                  return src ? (
-                    <a key={p.id} href={src} target="_blank" rel="noreferrer">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={p.label} className="h-14 w-14 border hairline object-cover" />
-                    </a>
-                  ) : null;
-                })}
-              </div>
             )}
           </section>
         </div>
