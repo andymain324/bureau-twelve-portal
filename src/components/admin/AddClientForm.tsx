@@ -2,12 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { inviteClient, type InviteState } from "@/app/admin/actions";
+import { TierFields } from "./TierFields";
 import { adminInput } from "./ui";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Andy adds a client: they receive an invitation email and choose their own password. */
-export function AddClientForm() {
+export function AddClientForm({ taken = [] }: { taken?: number[] }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<InviteState, FormData>(inviteClient, { error: null });
 
@@ -43,18 +44,7 @@ export function AddClientForm() {
           <span className="eyebrow">Phone</span>
           <input name="phone" maxLength={40} autoComplete="off" placeholder="Optional" className={adminInput} />
         </label>
-        <label className="block">
-          <span className="eyebrow">Tier</span>
-          <select name="tier" defaultValue="client" className={adminInput}>
-            <option value="client">Client</option>
-            <option value="collector">Collector</option>
-            <option value="the_twelve">The Twelve</option>
-          </select>
-        </label>
-        <label className="block">
-          <span className="eyebrow">Client number</span>
-          <input name="member_number" type="number" min={1} autoComplete="off" placeholder="Optional" className={adminInput} />
-        </label>
+        <TierFields taken={taken} />
         <label className="block">
           <span className="eyebrow">Client since</span>
           <input name="member_since" type="date" defaultValue={today()} className={adminInput} />

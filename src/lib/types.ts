@@ -95,9 +95,12 @@ export interface WatchWithDetails extends Watch {
   watch_notes: { note: string } | null;
 }
 
+/** "No. 7": only members of The Twelve have a number. */
+export const twelveNumber = (n: number | null | undefined) => (n == null ? null : `No. ${n}`);
+
 export const TIER_LABEL: Record<Tier, string> = {
-  client: "Client",
-  collector: "Collector",
+  client: "Private Client",
+  collector: "Collector", // not offered for now (Andy, Dec 14)
   the_twelve: "The Twelve",
 };
 

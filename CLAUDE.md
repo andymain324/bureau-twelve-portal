@@ -76,8 +76,12 @@ directly; the portal holds their collection records, valuations, wishlist, and A
 
 ## Data model
 Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
-- `profiles` (id = auth user) — full_name, email, phone, preferences, role, tier (client/collector/the_twelve),
-  member_number, member_since. `client_notes` — admin-only notes.
+- `profiles` (id = auth user) — full_name, email, phone, preferences, role, tier, member_number, member_since.
+  **Tiers (Andy, Dec 14 2026, migration `20261214000700_tiers_twelve_numbers.sql`):** shown as "Client tier":
+  **Private Client** (stored `client`) and **The Twelve**; `collector` kept in the type but unused (maybe an in-between
+  tier later). Only The Twelve carry a number, 1–12 (check constraint `profiles_number_twelve_only`; shown "No. 7" via
+  `twelveNumber()`); Private Clients never see a number, so nobody can infer how many clients there are.
+  Admin `TierFields` shows the number picker (free numbers only) only for The Twelve. `client_notes` — admin-only notes.
 - `watches` — client_id, brand, model, reference, year, purchase_date, condition, includes, added_by_client. `watch_private` — serial, purchase_price (admin-only).
   Condition uses Andy's dropdown (New / Unworn, Excellent, Very Good, Good, Fair, Poor; older free text kept);
   `includes` is one of Complete Original Set / Box & Papers / Papers Only / Box Only / Naked / Watch Only (DB check).
@@ -171,13 +175,13 @@ Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (And
 
 ## Sample data
 `supabase/seed.sql` creates two fictional clients (password `Fictional-Client-2026`):
-Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete them before real clients are invited.
+Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). Delete them before real clients are invited.
 
 ## Live Supabase project
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop. Seed applied. Privacy test 132/132 on the live project (Dec 14, after photo_crop).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers. Seed applied. Privacy test 132/132 on the live project (Dec 14, after photo_crop).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 

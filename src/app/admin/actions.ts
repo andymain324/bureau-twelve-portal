@@ -43,22 +43,31 @@ export type Result = { error: string | null };
 const fail = (e: { message: string } | null): Result => ({ error: e ? e.message : null });
 
 // ---------- Client profile ----------
+/** Private Client or The Twelve; only The Twelve carry a number (1–12). */
+function tierFields(f: FormData) {
+  const twelve = String(f.get("tier")) === "the_twelve";
+  const n = int(f, "member_number");
+  return { tier: twelve ? "the_twelve" : "client", member_number: twelve && n && n >= 1 && n <= 12 ? n : null };
+}
+
 export async function updateClientProfile(clientId: string, f: FormData): Promise<void> {
   const supabase = await db();
-  const tier = String(f.get("tier"));
-  await supabase
+  const { error } = await supabase
     .from("profiles")
     .update({
       full_name: text(f, "full_name", 120) ?? "",
       phone: text(f, "phone", 40),
       preferences: text(f, "preferences", 2000),
-      tier: ["client", "collector", "the_twelve"].includes(tier) ? tier : "client",
-      member_number: int(f, "member_number"),
+      ...tierFields(f),
       member_since: date(f, "member_since") ?? undefined,
     })
     .eq("id", clientId);
   await supabase.from("client_notes").upsert({ client_id: clientId, notes: text(f, "private_notes", 5000) ?? "" });
   refresh(clientId);
+  if (error) {
+    const why = /twelve|cap/i.test(error.message) ? "twelve_full" : /unique|duplicate/i.test(error.message) ? "number_taken" : "failed";
+    redirect(`/admin/clients/${clientId}?profile=${why}`);
+  }
 }
 
 // ---------- Inviting clients ----------
@@ -95,7 +104,6 @@ export async function inviteClient(_prev: InviteState, f: FormData): Promise<Inv
   const fullName = text(f, "full_name", 120) ?? "";
   if (!fullName) return { error: "Please enter the client’s name." };
   if (!email) return { error: "Please enter the client’s email." };
-  const tier = String(f.get("tier"));
   const r = await sendInvite(email, fullName);
   if (r.error || !r.id) return { error: r.error ?? "The invitation could not be sent." };
   const { error } = await supabase
@@ -103,8 +111,7 @@ export async function inviteClient(_prev: InviteState, f: FormData): Promise<Inv
     .update({
       full_name: fullName,
       phone: text(f, "phone", 40),
-      tier: ["client", "collector", "the_twelve"].includes(tier) ? tier : "client",
-      member_number: int(f, "member_number"),
+      ...tierFields(f),
       member_since: date(f, "member_since") ?? undefined,
     })
     .eq("id", r.id);

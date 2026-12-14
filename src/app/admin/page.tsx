@@ -3,7 +3,7 @@ import { AddClientForm } from "@/components/admin/AddClientForm";
 import { collectionTotal } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { TIER_LABEL, type Profile, type WatchWithDetails } from "@/lib/types";
+import { TIER_LABEL, twelveNumber, type Profile, type WatchWithDetails } from "@/lib/types";
 
 export default async function AdminClientsPage() {
   const supabase = await createClient();
@@ -55,7 +55,7 @@ export default async function AdminClientsPage() {
       </section>
 
       <div className="mb-10">
-        <AddClientForm />
+        <AddClientForm taken={clients.filter((c) => c.tier === "the_twelve" && c.member_number != null).map((c) => c.member_number as number)} />
       </div>
 
       {clients.length === 0 ? (
@@ -67,7 +67,7 @@ export default async function AdminClientsPage() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b hairline">
-                {["Client", "Tier", "Client no.", "Pieces", "Est. value", "Open requests", "Interested in"].map((h) => (
+                {["Client", "Client tier", "Pieces", "Est. value", "Open requests", "Interested in"].map((h) => (
                   <th key={h} className="eyebrow px-6 py-4 font-normal">{h}</th>
                 ))}
               </tr>
@@ -81,10 +81,10 @@ export default async function AdminClientsPage() {
                     </Link>
                     <div className="text-xs text-ink-soft">{c.email}</div>
                   </td>
-                  <td className="px-6 py-5">{TIER_LABEL[c.tier]}</td>
-                  <td className="px-6 py-5 text-ink-soft">
-                    {c.member_number != null ? `No. ${String(c.member_number).padStart(3, "0")}` : "—"}
-                    <div className="text-xs">since {formatDate(c.member_since)}</div>
+                  <td className="px-6 py-5">
+                    {TIER_LABEL[c.tier]}
+                    {c.tier === "the_twelve" && c.member_number != null && <span className="text-ink-soft"> · {twelveNumber(c.member_number)}</span>}
+                    {c.member_since && <div className="text-xs text-ink-soft">since {formatDate(c.member_since)}</div>}
                   </td>
                   <td className="px-6 py-5 tabular-nums">{count}</td>
                   <td className="px-6 py-5 tabular-nums">{formatMoney(total)}</td>
