@@ -128,8 +128,9 @@ Phase 1 (current) — build one screen at a time, stop after each for Andy's rev
    change password (needs current password). Not testable from the cloud sandbox (supabase.co blocked); the
    local fake (`/tmp/devtools/fakerest.mjs`) stands in for the function.
    Auth → URL Configuration set by Andy Dec 14 2026: Site URL `https://clients.bureautwelve.com`,
-   Redirect URLs `https://clients.bureautwelve.com/**` and the phase-1 preview URL `/**`. Still needed: custom SMTP (Resend)
-   before real clients: the built-in sender only emails the Supabase team's own addresses, ~2/hour.
+   Redirect URLs `https://clients.bureautwelve.com/**` and the phase-1 preview URL `/**`. Custom SMTP (Dec 14 2026, Andy): Resend account
+   (Google login), domain bureautwelve.com added via GoDaddy auto-configure (us-east-1); Supabase SMTP = smtp.resend.com:465,
+   user `resend`, sender `no-reply@bureautwelve.com` "Bureau Twelve". Next: Resend domain Verified, then a test invite.
 Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (Andy, on the Vercel preview, both fictional logins + admin).
 
 ### Later phases (Andy's plan, Dec 11 2026; all 10 "edge ideas" approved). Build only when Andy says go.
