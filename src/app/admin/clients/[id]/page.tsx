@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import * as A from "@/app/admin/actions";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { FileUploader } from "@/components/admin/FileUploader";
+import { WishPhoto } from "@/components/WishPhoto";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { AdminIntelligence } from "@/components/Intelligence";
 import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
@@ -100,6 +101,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
   const trades = new Map(((tradeRows ?? []) as TradeEstimate[]).map((t) => [t.estimate_id, t]));
   const urls = await signFileUrls(supabase, watches.flatMap((w) => w.watch_files.map((f) => f.storage_path)));
   const recUrls = await signFileUrls(supabase, recs.map((r) => r.photo_path).filter((p): p is string => !!p), "recommendation-photos");
+  const wishUrls = await signFileUrls(supabase, wishes.map((w) => w.photo_path).filter((p): p is string => !!p), "wishlist-photos");
   const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
   const firstName = c.full_name.split(" ")[0];
   const { total } = collectionTotal(watches);
@@ -301,7 +303,8 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
             {wishes.map((w) => (
               <li key={w.id} className="border-b hairline pb-5">
                 <div className="flex items-start justify-between gap-4">
-                  <div>
+                  <WishPhoto asAdmin size="sm" clientId={id} itemId={w.id} src={w.photo_path ? wishUrls.get(w.photo_path) : undefined} label={`${w.brand} ${w.model}`} />
+                  <div className="min-w-0 flex-1">
                     <div className="eyebrow">{w.brand}</div>
                     <div className="font-serif text-xl text-ink">{w.model}</div>
                     <div className="text-xs text-ink-soft">

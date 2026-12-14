@@ -42,7 +42,23 @@ export async function removeWish(id: string) {
   await requireClient();
   const supabase = await createClient();
   // Privacy rules only let a client delete their own items.
-  await supabase.from("wishlist_items").delete().eq("id", id);
+  const { data: item } = await supabase.from("wishlist_items").select("photo_path").eq("id", id).single();
+  const { error } = await supabase.from("wishlist_items").delete().eq("id", id);
+  if (!error && item?.photo_path) await supabase.storage.from("wishlist-photos").remove([item.photo_path]);
   revalidatePath("/wishlist");
   revalidatePath("/");
+}
+
+/** Records (or clears) a wishlist photo after the browser has uploaded it. Old photo is removed. */
+export async function setWishPhoto(id: string, path: string | null): Promise<{ error: string | null }> {
+  const profile = await requireClient();
+  if (path && !path.startsWith(`${profile.id}/${id}/`)) return { error: "Unexpected file location." };
+  const supabase = await createClient();
+  const { data: before } = await supabase.from("wishlist_items").select("photo_path").eq("id", id).single();
+  const { error, count } = await supabase.from("wishlist_items").update({ photo_path: path }, { count: "exact" }).eq("id", id);
+  if (error || !count) return { error: "Could not save the photo. Please try again." };
+  if (before?.photo_path && before.photo_path !== path) await supabase.storage.from("wishlist-photos").remove([before.photo_path]);
+  revalidatePath("/wishlist");
+  revalidatePath("/");
+  return { error: null };
 }

@@ -53,7 +53,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (108 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (118 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
@@ -67,7 +67,9 @@ Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
 - `valuations` — watch_id, estimated_value, valued_on, note (many per watch, dated).
 - `signals` — one per watch (PK watch_id): keep / open_to_offers / would_trade; set by the client; private.
 - `watch_files` — watch_id, kind (photo/document), label, storage_path, uploaded_by.
-- `wishlist_items` — client_id, brand, model, reference, notes, target_budget, priority (1 high–3 low), queue_position.
+- `wishlist_items` — client_id, brand, model, reference, notes, target_budget, priority (1 high–3 low), queue_position,
+  photo_path (Dec 14: one photo per wish, private bucket `wishlist-photos` at `<client_id>/<item_id>/<file>`; check
+  constraint keeps it in the item's own folder; client or Andy can add/change/remove; `WishPhoto` component).
 - `recommendations` — client_id, description, price, photo_path, why_note, response (interested/pass), responded_at.
 - `contact_requests` — client_id, type (question/cash_offer/trade/inventory_interest), message, optional watch_id, status (new/in_progress/closed).
 
@@ -135,7 +137,7 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates. Seed applied. Privacy test 108/108 on the live project (Dec 14, after ai_estimates).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos. Seed applied. Privacy test 118/118 on the live project (Dec 14, after wishlist_photos).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 

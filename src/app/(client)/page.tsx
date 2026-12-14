@@ -40,7 +40,10 @@ export default async function HomePage() {
   const requests = (reqRes.data ?? []) as ContactRequest[];
 
   const covers = watches.slice(0, 4).map((w) => ({ w, path: w.watch_files.find((f) => f.kind === "photo")?.storage_path }));
-  const urls = await signFileUrls(supabase, covers.flatMap((c) => (c.path ? [c.path] : [])));
+  const [urls, wishUrls] = await Promise.all([
+    signFileUrls(supabase, covers.flatMap((c) => (c.path ? [c.path] : []))),
+    signFileUrls(supabase, wishes.flatMap((w) => (w.photo_path ? [w.photo_path] : [])), "wishlist-photos"),
+  ]);
   const { total, asOf, includesAi } = collectionTotal(watches);
   const offers = watches.filter((w) => w.cash_offers?.show_to_client);
   const awaiting = recs.filter((r) => !r.response);
@@ -155,10 +158,21 @@ export default async function HomePage() {
           {wishes.length > 0 ? (
             <ul className="space-y-3">
               {wishes.map((w) => (
-                <li key={w.id}>
-                  <div className="text-[0.6rem] tracking-[0.2em] uppercase text-brass-600">{w.brand}</div>
-                  <div className="font-serif text-ink">{w.model}</div>
-                  {w.reference && <div className="text-xs text-ink-soft">Ref. {w.reference}</div>}
+                <li key={w.id} className="flex items-center gap-4">
+                  <div className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border hairline ${w.photo_path && wishUrls.get(w.photo_path) ? "bg-white" : "bg-forest-900"}`}>
+                    {w.photo_path && wishUrls.get(w.photo_path) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={wishUrls.get(w.photo_path)} alt="" className="max-h-[88%] max-w-[88%] object-contain" />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src="/brand/dial.png" alt="" className="w-1/2 opacity-60" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[0.6rem] tracking-[0.2em] uppercase text-brass-600">{w.brand}</div>
+                    <div className="font-serif text-ink">{w.model}</div>
+                    {w.reference && <div className="text-xs text-ink-soft">Ref. {w.reference}</div>}
+                  </div>
                 </li>
               ))}
             </ul>

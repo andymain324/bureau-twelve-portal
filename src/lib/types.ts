@@ -107,6 +107,7 @@ export interface WishlistItem {
   target_budget: number | null;
   priority: 1 | 2 | 3;
   queue_position: number | null;
+  photo_path: string | null;
   created_at: string;
 }
 

@@ -181,7 +181,19 @@ export async function updateWishlistItem(clientId: string, id: string, f: FormDa
 }
 export async function deleteWishlistItem(clientId: string, id: string): Promise<Result> {
   const supabase = await db();
+  const { data: item } = await supabase.from("wishlist_items").select("photo_path").eq("id", id).single();
   const { error } = await supabase.from("wishlist_items").delete().eq("id", id);
+  if (!error && item?.photo_path) await supabase.storage.from("wishlist-photos").remove([item.photo_path]);
+  refresh(clientId);
+  return fail(error);
+}
+
+export async function setWishlistPhoto(clientId: string, id: string, path: string | null): Promise<Result> {
+  const supabase = await db();
+  if (path && !path.startsWith(`${clientId}/${id}/`)) return { error: "Unexpected file location." };
+  const { data: before } = await supabase.from("wishlist_items").select("photo_path").eq("id", id).single();
+  const { error } = await supabase.from("wishlist_items").update({ photo_path: path }).eq("id", id);
+  if (!error && before?.photo_path && before.photo_path !== path) await supabase.storage.from("wishlist-photos").remove([before.photo_path]);
   refresh(clientId);
   return fail(error);
 }

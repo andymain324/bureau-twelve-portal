@@ -20,7 +20,7 @@ do $$
 declare
   eleanor uuid := 'a1a1a1a1-0000-4000-8000-00000000e1e1';
   marcus  uuid := 'b2b2b2b2-0000-4000-8000-00000000a2a2';
-  me uuid; other uuid; other_watch uuid; my_watch uuid; new_watch uuid; owner uuid; n int; ok boolean; who text; sec text;
+  me uuid; other uuid; other_watch uuid; my_watch uuid; new_watch uuid; my_wish uuid; other_wish uuid; owner uuid; n int; ok boolean; who text; sec text;
 begin
   foreach me in array array[eleanor, marcus] loop
     other := case when me = eleanor then marcus else eleanor end;
@@ -83,8 +83,19 @@ begin
     -- Can do the things they should
     update public.signals set status = 'open_to_offers' where watch_id = my_watch; get diagnostics n = row_count;
     insert into results values (who || ': CAN change own signal', n = 1);
-    insert into public.wishlist_items (client_id, brand, model) values (me, 'Test', 'Piece'); get diagnostics n = row_count;
+    insert into public.wishlist_items (client_id, brand, model) values (me, 'Test', 'Piece') returning id into my_wish; get diagnostics n = row_count;
     insert into results values (who || ': CAN add own wishlist item', n = 1);
+    -- Wishlist photos (Dec 14 2026)
+    reset role; select id into other_wish from public.wishlist_items where client_id = other limit 1; perform pg_temp.act_as(me);
+    update public.wishlist_items set photo_path = me || '/' || my_wish || '/p.jpg' where id = my_wish; get diagnostics n = row_count;
+    insert into results values (who || ': CAN set photo on own wish', n = 1);
+    ok := false; begin update public.wishlist_items set photo_path = other || '/' || other_wish || '/p.jpg' where id = my_wish; exception when others then ok := true; end;
+    insert into results values (who || ': cannot point own wish at other client photo', ok);
+    ok := false; begin insert into storage.objects (bucket_id, name) values ('wishlist-photos', other || '/' || other_wish || '/planted.jpg'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot upload into other client wishlist folder', ok);
+    ok := false; begin insert into storage.objects (bucket_id, name) values ('wishlist-photos', me || '/' || other_wish || '/planted.jpg'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot upload against other client wish', ok);
+    select count(*) into n from storage.objects where bucket_id = 'wishlist-photos' and name like other || '/%'; insert into results values (who || ': cannot see other wishlist photos', n = 0);
     insert into public.contact_requests (type, message) values ('question', 'Test question'); get diagnostics n = row_count;
     insert into results values (who || ': CAN send a contact request', n = 1);
     update public.recommendations set response = 'interested' where client_id = me; get diagnostics n = row_count;
