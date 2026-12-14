@@ -51,7 +51,8 @@ Deno.serve(async (req) => {
   const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo,
-    data: fullName ? { full_name: fullName } : undefined,
+    // first_name feeds the "Welcome to Bureau Twelve, {first name}." line in the invite email template.
+    data: fullName ? { full_name: fullName, first_name: fullName.split(/\s+/)[0] } : undefined,
   });
   if (error) {
     const msg = /already been registered|already registered|exists/i.test(error.message)
