@@ -106,6 +106,12 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 
+## Vercel
+- Project `bureau-twelve-portal` in Andy's Vercel team "Bureau Twelve" (Hobby), imported from GitHub; production branch `main`.
+- Env vars set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- Phase 1 work lives on branch `phase-1` → Vercel preview deployments (behind Vercel login) for Andy's testing.
+  `main` gets Phase 1 only after Andy signs off (two-client security test).
+
 ## Setting up Supabase (for Andy)
 1. Run `supabase/migrations/*.sql` in order in the Supabase SQL editor, then `supabase/seed.sql`, then `supabase/tests/rls_check.sql`.
 2. Create Andy's own login in Authentication > Users, then promote it:
