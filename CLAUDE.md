@@ -53,7 +53,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (83 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (108 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
@@ -108,11 +108,17 @@ Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (And
   Occasion reminders for gift sourcing (admin side).
 - **Phase 7 — Polish.** Branding, custom domain on Vercel, email notifications (recommendation added, first-look live,
   statement ready, event invite). Portal shows member number and member-since (physical numbered card is offline ops).
-- **Idea under discussion (Andy, Dec 14 2026; not approved to build yet):** (1) reference-number lookup that
-  auto-fills brand/model/specs (decided: AI lookup via Claude, not WatchBase; client confirms before save); (2) automatic AI/market value estimates per
-  watch, clearly labelled as automated and possibly wrong: retail market estimate + trade/dealer estimate, refreshed
-  on a schedule (candidate source: WatchCharts API + Claude), plus a manual Andy cash offer field. Andy sees "AI-powered" as a selling point. Needs an Anthropic API key (Andy to create). Open questions: which
-  values clients see; data-source cost.
+- **Bureau Twelve Intelligence (built Dec 14 2026, migration `20261214000300_ai_estimates.sql`, applied live).**
+  Claude (`claude-opus-5-5` + web search, server-side refusal fallbacks on) via `src/lib/ai.ts`.
+  (1) "Look up reference" button on watch forms fills brand/model/`watches.specs`; suggestion only, client confirms;
+  clients limited to 20 lookups/hour (`ai_lookups`). (2) `market_estimates` (retail, client-visible) +
+  `market_estimates_trade` (admin-only) written only through SECURITY DEFINER RPCs that require the secret in
+  `private.app_secrets` ('ingest'), which must equal Vercel env `CRON_SECRET`. Daily Vercel cron
+  (`vercel.json`, `/api/cron/estimates`) refreshes up to 6 watches older than `ESTIMATE_REFRESH_DAYS` (default 30);
+  new client watches are estimated right after adding; admin has "Refresh now"/"Refresh all estimates".
+  (3) `cash_offers` (one per watch): Andy's manual offer, visible to the client only when "show" is ticked.
+  Card value = Andy's valuation if any, else the AI retail estimate, always labelled + dated + "may contain errors".
+  Cost estimate: roughly $0.15–0.30 per valuation, 5–10¢ per lookup. Env vars: `ANTHROPIC_API_KEY`, `CRON_SECRET`.
 - Why Claude Code over Lovable (Andy's call): ownership of code in his GitHub, higher design ceiling, same Supabase.
   Trade-off: Andy owns Supabase + Vercel accounts; Claude explains every step.
 
@@ -124,7 +130,7 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes. Seed applied. Privacy test 83/83 on the live project (Dec 14).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates. Seed applied. Privacy test 83/83 on the live project (Dec 14).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 

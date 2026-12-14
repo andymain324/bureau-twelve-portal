@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addOwnWatch, type AddWatchState } from "@/app/(client)/actions";
+import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { inputClass } from "@/components/WishForm";
 import type { Watch } from "@/lib/types";
@@ -21,6 +22,11 @@ export function OwnWatchFields({ w }: { w?: Watch }) {
       <label className="block">
         <span className="eyebrow">Reference</span>
         <input name="reference" maxLength={60} defaultValue={w?.reference ?? ""} placeholder="If you know it" className={inputClass} />
+      </label>
+      <ReferenceLookupButton />
+      <label className="block sm:col-span-2">
+        <span className="eyebrow">Details</span>
+        <input name="specs" maxLength={400} defaultValue={w?.specs ?? ""} placeholder="Case size, material, movement (or use Look up)" className={inputClass} />
       </label>
       <label className="block">
         <span className="eyebrow">Year</span>

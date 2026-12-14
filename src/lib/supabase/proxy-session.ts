@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+// /api/cron is protected by its own secret (CRON_SECRET), not a login.
+const PUBLIC_PATHS = ["/login", "/auth", "/api/cron/"];
 
 /** Refreshes the login session on every request and sends logged-out visitors to /login. */
 export async function updateSession(request: NextRequest) {

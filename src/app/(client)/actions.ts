@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireClient } from "@/lib/auth";
+import { refreshEstimate } from "@/lib/estimates";
 import { createClient } from "@/lib/supabase/server";
 import { SIGNAL_LABEL, type Signal } from "@/lib/types";
 import { cleanIncludes } from "@/lib/watch-options";
@@ -45,6 +47,7 @@ function watchFields(f: FormData) {
     purchase_date: date(f, "purchase_date"),
     condition: text(f, "condition", 200),
     includes: cleanIncludes(f.get("includes")),
+    specs: text(f, "specs", 400),
   };
 }
 
@@ -64,6 +67,8 @@ export async function addOwnWatch(_: AddWatchState, f: FormData): Promise<AddWat
     watch_id: data.id,
     message: `I've added a watch to my collection: ${fields.brand} ${fields.model}${fields.reference ? ` (Ref. ${fields.reference})` : ""}. Please add a valuation when you can.`,
   });
+  // Bureau Twelve Intelligence estimate, prepared in the background after the page responds.
+  after(() => refreshEstimate(data.id));
   revalidatePath("/");
   return { error: null, ok: true };
 }

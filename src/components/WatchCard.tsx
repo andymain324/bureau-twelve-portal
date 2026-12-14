@@ -2,7 +2,8 @@ import { SignalSelector } from "@/components/SignalSelector";
 import { Sparkline } from "@/components/Sparkline";
 import { OwnWatchTools } from "@/components/OwnWatchTools";
 import { WatchPlaceholder } from "@/components/WatchPlaceholder";
-import { latestValuation, sortedValuations } from "@/lib/collection";
+import { CashOfferBlock, IntelligenceBlock } from "@/components/Intelligence";
+import { currentValue, latestEstimate, sortedValuations } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { WatchWithDetails } from "@/lib/types";
 
@@ -19,7 +20,8 @@ export function WatchCard({
   clientId?: string;
 }) {
   const history = sortedValuations(watch.valuations);
-  const latest = latestValuation(watch.valuations);
+  const current = currentValue(watch);
+  const estimate = latestEstimate(watch.market_estimates);
   const photos = watch.watch_files.filter((f) => f.kind === "photo");
   const documents = watch.watch_files.filter((f) => f.kind === "document");
   const cover = photos.map((p) => urls.get(p.storage_path)).find(Boolean);
@@ -46,18 +48,30 @@ export function WatchCard({
           <p className="mt-1 text-sm text-ink-soft">
             {[watch.reference && `Ref. ${watch.reference}`, watch.year, watch.condition, watch.includes].filter(Boolean).join(" · ")}
           </p>
+          {watch.specs && <p className="mt-1 text-xs text-ink-soft/80">{watch.specs}</p>}
         </header>
 
         <div className="flex flex-wrap items-end justify-between gap-6 border-y hairline py-5">
           <div>
             <div className="eyebrow">Estimated value</div>
-            <div className="mt-1 font-serif text-3xl text-ink">{formatMoney(latest?.estimated_value)}</div>
+            <div className="mt-1 font-serif text-3xl text-ink">{formatMoney(current?.value)}</div>
             <div className="mt-1 text-xs text-ink-soft">
-              {latest ? `As of ${formatDate(latest.valued_on)}` : "Andy will add a valuation"}
+              {!current
+                ? "Valuation in preparation"
+                : current.source === "andy"
+                  ? `Andy's valuation · ${formatDate(current.date)}`
+                  : `Bureau Twelve Intelligence · ${formatDate(current.date)}`}
             </div>
           </div>
           <Sparkline valuations={history} />
         </div>
+
+        {(estimate || watch.cash_offers?.show_to_client) && (
+          <div className="grid gap-6 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <IntelligenceBlock estimate={estimate} />
+            <CashOfferBlock offer={watch.cash_offers} />
+          </div>
+        )}
 
         <div className="grid gap-8 sm:grid-cols-2">
           <section>

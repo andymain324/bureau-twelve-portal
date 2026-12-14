@@ -3,11 +3,14 @@ import { notFound } from "next/navigation";
 import * as A from "@/app/admin/actions";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { FileUploader } from "@/components/admin/FileUploader";
+import { ActionButton } from "@/components/admin/ActionButton";
+import { AdminIntelligence } from "@/components/Intelligence";
+import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
-import { collectionTotal, latestValuation, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
+import { collectionTotal, latestEstimate, latestValuation, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -18,6 +21,7 @@ import {
   type ContactRequest,
   type Profile,
   type Recommendation,
+  type TradeEstimate,
   type WatchWithDetails,
   type WishlistItem,
 } from "@/lib/types";
@@ -30,6 +34,8 @@ function WatchFields({ w, p }: { w?: WatchWithDetails; p?: Private }) {
       <Field label="Brand *" name="brand" defaultValue={w?.brand} required />
       <Field label="Model *" name="model" defaultValue={w?.model} required />
       <Field label="Reference" name="reference" defaultValue={w?.reference} />
+      <ReferenceLookupButton />
+      <Field label="Details" name="specs" defaultValue={w?.specs} className="sm:col-span-3" placeholder="Case size, material, movement (or use Look up)" />
       <Field label="Year" name="year" type="number" defaultValue={w?.year} />
       <Field label="Purchase date" name="purchase_date" type="date" defaultValue={w?.purchase_date} />
       <WatchOptionSelects condition={w?.condition} includes={w?.includes} selectClass={adminInput} />
@@ -60,6 +66,9 @@ function WishFields({ w }: { w?: WishlistItem }) {
   );
 }
 
+// Estimate refreshes and look-ups run as server actions from this page.
+export const maxDuration = 300;
+
 export default async function AdminClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -84,6 +93,11 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
     ? await supabase.from("watch_private").select("*").in("watch_id", watches.map((w) => w.id))
     : { data: [] };
   const priv = new Map(((privRows ?? []) as Private[]).map((p) => [p.watch_id, p]));
+  const estimateIds = watches.map((w) => latestEstimate(w.market_estimates)?.id).filter((x): x is string => !!x);
+  const { data: tradeRows } = estimateIds.length
+    ? await supabase.from("market_estimates_trade").select("*").in("estimate_id", estimateIds)
+    : { data: [] };
+  const trades = new Map(((tradeRows ?? []) as TradeEstimate[]).map((t) => [t.estimate_id, t]));
   const urls = await signFileUrls(supabase, watches.flatMap((w) => w.watch_files.map((f) => f.storage_path)));
   const recUrls = await signFileUrls(supabase, recs.map((r) => r.photo_path).filter((p): p is string => !!p), "recommendation-photos");
   const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
@@ -133,12 +147,29 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
         )}
       </Panel>
 
-      <Panel title="Collection" aside={<span className="text-xs text-ink-soft">{watches.length} pieces</span>}>
+      <Panel
+        title="Collection"
+        aside={
+          <span className="flex flex-wrap items-center gap-4 text-xs text-ink-soft">
+            {watches.length} pieces
+            {watches.length > 0 && (
+              <ActionButton
+                action={A.refreshClientEstimates.bind(null, id)}
+                label="Refresh all estimates"
+                busyLabel="Starting…"
+                doneLabel="Refreshing in the background. Reload in a few minutes."
+              />
+            )}
+          </span>
+        }
+      >
         <div className="space-y-10">
           {watches.map((w) => {
             const p = priv.get(w.id);
             const latest = latestValuation(w.valuations);
             const history = sortedValuations(w.valuations).reverse();
+            const est = latestEstimate(w.market_estimates);
+            const offer = w.cash_offers;
             return (
               <article key={w.id} className="border-b hairline pb-10 last:border-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-4">
@@ -151,6 +182,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                     <p className="text-sm text-ink-soft">
                       {[w.reference && `Ref. ${w.reference}`, w.year, w.condition, w.includes].filter(Boolean).join(" · ")}
                     </p>
+                    {w.specs && <p className="mt-1 text-xs text-ink-soft/80">{w.specs}</p>}
                     <p className="mt-1 text-xs text-ink-soft">
                       Serial {p?.serial ?? "—"} · Bought {formatDate(w.purchase_date)} for {formatMoney(p?.purchase_price)}
                     </p>
@@ -162,6 +194,31 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                       Client says: {SIGNAL_LABEL[w.signals?.status ?? "keep"]}
                     </div>
                   </div>
+                </div>
+
+                <div className="mt-6 grid gap-8 border-y hairline py-6 lg:grid-cols-[3fr_2fr]">
+                  <div>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                      <h4 className="eyebrow">Bureau Twelve Intelligence</h4>
+                      <ActionButton
+                        action={A.refreshWatchEstimate.bind(null, id, w.id)}
+                        label={est ? "Refresh now" : "Estimate now"}
+                        busyLabel="Searching the market… up to a minute"
+                        doneLabel="Updated."
+                      />
+                    </div>
+                    <AdminIntelligence estimate={est} trade={est ? trades.get(est.id) ?? null : null} />
+                  </div>
+                  <form action={A.saveCashOffer.bind(null, id, w.id)} className="space-y-4">
+                    <h4 className="eyebrow">Your cash offer</h4>
+                    <Field label="Amount (USD)" name="amount" defaultValue={offer?.amount} placeholder="Leave empty for no offer" />
+                    <Field label="Note to client" name="note" defaultValue={offer?.note} />
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" name="show_to_client" defaultChecked={offer?.show_to_client ?? false} />
+                      Show this offer to the client
+                    </label>
+                    <SaveButton>Save offer</SaveButton>
+                  </form>
                 </div>
 
                 <div className="mt-6 grid gap-8 lg:grid-cols-2">

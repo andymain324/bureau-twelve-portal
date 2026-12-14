@@ -6,6 +6,9 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { WatchWithDetails } from "@/lib/types";
 
+// Reference look-ups run as server actions from this page.
+export const maxDuration = 120;
+
 export default async function MyCollectionPage() {
   const profile = await requireClient();
   const supabase = await createClient();
@@ -16,7 +19,7 @@ export default async function MyCollectionPage() {
     .order("created_at", { ascending: true });
   const watches = (data ?? []) as WatchWithDetails[];
   const urls = await signFileUrls(supabase, watches.flatMap((w) => w.watch_files.map((f) => f.storage_path)));
-  const { total, asOf } = collectionTotal(watches);
+  const { total, asOf, includesAi } = collectionTotal(watches);
   const firstName = profile.full_name.split(" ")[0];
 
   return (
@@ -34,6 +37,7 @@ export default async function MyCollectionPage() {
           <div className="mt-2 text-xs text-ink-soft">
             {watches.length} {watches.length === 1 ? "timepiece" : "timepieces"}
             {asOf && <> · latest estimate {formatDate(asOf)}</>}
+            {includesAi && <> · includes Bureau Twelve Intelligence estimates</>}
           </div>
         </div>
       </section>

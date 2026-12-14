@@ -20,7 +20,7 @@ do $$
 declare
   eleanor uuid := 'a1a1a1a1-0000-4000-8000-00000000e1e1';
   marcus  uuid := 'b2b2b2b2-0000-4000-8000-00000000a2a2';
-  me uuid; other uuid; other_watch uuid; my_watch uuid; new_watch uuid; owner uuid; n int; ok boolean; who text;
+  me uuid; other uuid; other_watch uuid; my_watch uuid; new_watch uuid; owner uuid; n int; ok boolean; who text; sec text;
 begin
   foreach me in array array[eleanor, marcus] loop
     other := case when me = eleanor then marcus else eleanor end;
@@ -32,6 +32,14 @@ begin
     perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
     insert into public.watch_files (watch_id, kind, label, storage_path)
       values (my_watch, 'document', 'Andy file', me || '/' || my_watch || '/andy-test.pdf');
+    -- AI estimates + cash offers (Dec 14 2026): one estimate on each side, my offer hidden, other's shown
+    select value into sec from private.app_secrets where name = 'ingest';
+    perform public.record_market_estimate(sec, my_watch, 100, 90, 110, 80, 70, 85, 'mine', 'trade mine', '[]', 'test');
+    perform public.record_market_estimate(sec, other_watch, 200, 190, 210, 160, 150, 170, 'theirs', 'trade theirs', '[]', 'test');
+    insert into public.cash_offers (watch_id, amount, show_to_client) values (my_watch, 50, false)
+      on conflict (watch_id) do update set amount = 50, show_to_client = false;
+    insert into public.cash_offers (watch_id, amount, show_to_client) values (other_watch, 60, true)
+      on conflict (watch_id) do update set amount = 60, show_to_client = true;
     perform pg_temp.act_as(me);
 
     -- Sees own data
@@ -113,6 +121,26 @@ begin
     insert into results values (who || ': cannot upload against other client watch', ok);
     delete from public.valuations where watch_id = my_watch; get diagnostics n = row_count;
     insert into results values (who || ': cannot delete valuations', n = 0);
+    -- Bureau Twelve Intelligence: retail visible to owner, trade never, writes only via server secret
+    select count(*) into n from public.market_estimates where watch_id = my_watch; insert into results values (who || ': CAN see own retail estimate', n >= 1);
+    select count(*) into n from public.market_estimates where watch_id = other_watch; insert into results values (who || ': cannot see other estimates', n = 0);
+    select count(*) into n from public.market_estimates_trade; insert into results values (who || ': cannot see any trade estimate', n = 0);
+    ok := false; begin insert into public.market_estimates (watch_id, retail_estimate) values (my_watch, 999999); exception when others then ok := true; end;
+    insert into results values (who || ': cannot write own estimate', ok);
+    update public.market_estimates set retail_estimate = 999999 where watch_id = my_watch; get diagnostics n = row_count;
+    insert into results values (who || ': cannot change own estimate', n = 0);
+    ok := false; begin perform public.record_market_estimate('guess-guess-guess-guess-guess-guess', my_watch, 1,1,1,1,1,1,'x','x','[]','x'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot record estimate without server secret', ok);
+    ok := false; begin perform * from public.estimate_queue('', 1, 5); exception when others then ok := true; end;
+    insert into results values (who || ': cannot list watches via estimate queue', ok);
+    ok := false; begin perform * from private.app_secrets; exception when others then ok := true; end;
+    insert into results values (who || ': cannot read server secret', ok);
+    select count(*) into n from public.cash_offers where watch_id = my_watch; insert into results values (who || ': cannot see own hidden cash offer', n = 0);
+    select count(*) into n from public.cash_offers where watch_id = other_watch; insert into results values (who || ': cannot see other cash offer', n = 0);
+    ok := false; begin insert into public.cash_offers (watch_id, amount, show_to_client) values (new_watch, 1, true); exception when others then ok := true; end;
+    insert into results values (who || ': cannot create a cash offer', ok);
+    ok := false; begin insert into public.ai_lookups (user_id, kind) values (other, 'reference'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot log lookups as other client', ok);
     -- Storage: files under the other client's folder are invisible
     select count(*) into n from storage.objects where name like other || '/%'; insert into results values (who || ': cannot see other files', n = 0);
   end loop;
@@ -123,6 +151,11 @@ begin
   ok := false; begin perform count(*) from public.watches; exception when others then ok := true; end;
   reset role;
   insert into results values ('logged-out visitor: cannot read watches', ok);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  set local role anon;
+  ok := false; begin perform * from public.estimate_queue('', 1, 5); exception when others then ok := true; end;
+  reset role;
+  insert into results values ('logged-out visitor: cannot use estimate queue without secret', ok);
   reset role;
 end $$;
 

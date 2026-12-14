@@ -46,13 +46,43 @@ export interface Watch {
   purchase_date: string | null;
   condition: string | null;
   includes: string | null;
+  specs: string | null;
   added_by_client: boolean;
+}
+
+/** Bureau Twelve Intelligence estimate (retail side; clients can read their own). */
+export interface MarketEstimate {
+  id: string;
+  retail_estimate: number | null;
+  retail_low: number | null;
+  retail_high: number | null;
+  summary: string | null;
+  sources: { title: string; url: string }[];
+  created_at: string;
+}
+
+/** Admin-only trade figures for an estimate. */
+export interface TradeEstimate {
+  estimate_id: string;
+  trade_estimate: number | null;
+  trade_low: number | null;
+  trade_high: number | null;
+  trade_note: string | null;
+}
+
+export interface CashOffer {
+  amount: number;
+  note: string | null;
+  show_to_client: boolean;
+  updated_at: string;
 }
 
 export interface WatchWithDetails extends Watch {
   valuations: Valuation[];
   watch_files: WatchFile[];
   signals: { status: Signal } | null;
+  market_estimates: MarketEstimate[];
+  cash_offers: CashOffer | null;
 }
 
 export const TIER_LABEL: Record<Tier, string> = {

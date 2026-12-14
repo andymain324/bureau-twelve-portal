@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { refreshEstimate } from "@/lib/estimates";
 import { cleanIncludes } from "@/lib/watch-options";
 
 // Every action re-checks that the caller is Andy. The database's own rules
@@ -67,6 +69,7 @@ function watchFields(f: FormData) {
     purchase_date: date(f, "purchase_date"),
     condition: text(f, "condition", 200),
     includes: cleanIncludes(f.get("includes")),
+    specs: text(f, "specs", 400),
   };
 }
 
@@ -216,4 +219,41 @@ export async function setRequestStatus(clientId: string, id: string, status: str
 
 export async function setRequestStatusForm(clientId: string, id: string, f: FormData): Promise<void> {
   await setRequestStatus(clientId, id, String(f.get("status")));
+}
+
+// ---------- Bureau Twelve Intelligence ----------
+/** Refresh one watch's AI estimate now (Andy waits for it). */
+export async function refreshWatchEstimate(clientId: string, watchId: string): Promise<Result> {
+  await requireAdmin();
+  const r = await refreshEstimate(watchId);
+  refresh(clientId);
+  return r;
+}
+
+/** Refresh every watch for a client in the background. */
+export async function refreshClientEstimates(clientId: string): Promise<Result> {
+  const supabase = await db();
+  const { data } = await supabase.from("watches").select("id").eq("client_id", clientId);
+  const ids = (data ?? []).map((w) => w.id as string);
+  after(async () => {
+    for (const id of ids) await refreshEstimate(id);
+  });
+  return { error: null };
+}
+
+/** Andy's cash offer on a watch. Empty amount removes the offer. */
+export async function saveCashOffer(clientId: string, watchId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const amount = num(f, "amount");
+  if (amount == null) {
+    await supabase.from("cash_offers").delete().eq("watch_id", watchId);
+  } else if (amount >= 0) {
+    await supabase.from("cash_offers").upsert({
+      watch_id: watchId,
+      amount,
+      note: text(f, "note", 600),
+      show_to_client: f.get("show_to_client") === "on",
+    }, { onConflict: "watch_id" });
+  }
+  refresh(clientId);
 }

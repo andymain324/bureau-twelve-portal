@@ -8,12 +8,12 @@ export default async function AdminClientsPage() {
   const supabase = await createClient();
   const [{ data: clientRows }, { data: watchRows }, { data: reqRows }, { data: recRows }] = await Promise.all([
     supabase.from("profiles").select("*").eq("role", "client").order("full_name"),
-    supabase.from("watches").select("id, client_id, valuations(*)"),
+    supabase.from("watches").select("id, client_id, valuations(*), market_estimates(id, retail_estimate, created_at)"),
     supabase.from("contact_requests").select("client_id, status").neq("status", "closed"),
     supabase.from("recommendations").select("client_id, response"),
   ]);
   const clients = (clientRows ?? []) as Profile[];
-  const watches = (watchRows ?? []) as unknown as (Pick<WatchWithDetails, "id" | "client_id" | "valuations">)[];
+  const watches = (watchRows ?? []) as unknown as (Pick<WatchWithDetails, "id" | "client_id" | "valuations" | "market_estimates">)[];
   const openReqs = reqRows ?? [];
   const recs = recRows ?? [];
 
