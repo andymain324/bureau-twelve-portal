@@ -123,8 +123,8 @@ Phase 1 (current) — build one screen at a time, stop after each for Andy's rev
    account probing). Signed-in "Account" page (`/account`, `/admin/account`, via the name in the header):
    change password (needs current password). Not testable from the cloud sandbox (supabase.co blocked); the
    local fake (`/tmp/devtools/fakerest.mjs`) stands in for the function.
-   **Needs (Andy, Supabase dashboard):** Auth → URL Configuration: Site URL `https://clients.bureautwelve.com`,
-   Redirect URLs `https://clients.bureautwelve.com/**` and the phase-1 preview URL `/**`. Custom SMTP (Resend)
+   Auth → URL Configuration set by Andy Dec 14 2026: Site URL `https://clients.bureautwelve.com`,
+   Redirect URLs `https://clients.bureautwelve.com/**` and the phase-1 preview URL `/**`. Still needed: custom SMTP (Resend)
    before real clients: the built-in sender only emails the Supabase team's own addresses, ~2/hour.
 Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (Andy, on the Vercel preview, both fictional logins + admin).
 
