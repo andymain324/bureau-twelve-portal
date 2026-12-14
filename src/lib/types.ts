@@ -1,0 +1,115 @@
+// Shapes of the rows in our database (see supabase/migrations).
+export type Role = "admin" | "client";
+export type Tier = "client" | "collector" | "the_twelve";
+export type Signal = "keep" | "open_to_offers" | "would_trade";
+export type FileKind = "photo" | "document";
+export type RecResponse = "interested" | "pass";
+export type ContactType = "question" | "cash_offer" | "trade" | "inventory_interest";
+export type ContactStatus = "new" | "in_progress" | "closed";
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  preferences: string | null;
+  role: Role;
+  tier: Tier;
+  member_number: number | null;
+  member_since: string;
+}
+
+export interface Valuation {
+  id: string;
+  watch_id: string;
+  estimated_value: number;
+  valued_on: string;
+  note: string | null;
+}
+
+export interface WatchFile {
+  id: string;
+  watch_id: string;
+  kind: FileKind;
+  label: string;
+  storage_path: string;
+}
+
+export interface Watch {
+  id: string;
+  client_id: string;
+  brand: string;
+  model: string;
+  reference: string | null;
+  year: number | null;
+  purchase_date: string | null;
+  condition: string | null;
+}
+
+export interface WatchWithDetails extends Watch {
+  valuations: Valuation[];
+  watch_files: WatchFile[];
+  signals: { status: Signal } | null;
+}
+
+export const TIER_LABEL: Record<Tier, string> = {
+  client: "Client",
+  collector: "Collector",
+  the_twelve: "The Twelve",
+};
+
+export const SIGNAL_LABEL: Record<Signal, string> = {
+  keep: "Keep",
+  open_to_offers: "Open to offers",
+  would_trade: "Would trade",
+};
+
+export interface WishlistItem {
+  id: string;
+  client_id: string;
+  brand: string;
+  model: string;
+  reference: string | null;
+  notes: string | null;
+  target_budget: number | null;
+  priority: 1 | 2 | 3;
+  queue_position: number | null;
+  created_at: string;
+}
+
+export const PRIORITY_LABEL: Record<1 | 2 | 3, string> = { 1: "High", 2: "Medium", 3: "Low" };
+
+export interface Recommendation {
+  id: string;
+  client_id: string;
+  description: string;
+  price: number | null;
+  photo_path: string | null;
+  why_note: string;
+  response: RecResponse | null;
+  responded_at: string | null;
+  created_at: string;
+}
+
+export interface ContactRequest {
+  id: string;
+  client_id: string;
+  type: ContactType;
+  message: string;
+  watch_id: string | null;
+  status: ContactStatus;
+  created_at: string;
+}
+
+export const CONTACT_TYPE_LABEL: Record<ContactType, string> = {
+  question: "Question",
+  cash_offer: "Cash offer request",
+  trade: "Trade discussion",
+  inventory_interest: "Interest in a piece",
+};
+
+export const CONTACT_STATUS_LABEL: Record<ContactStatus, string> = {
+  new: "Received",
+  in_progress: "Andy is on it",
+  closed: "Resolved",
+};

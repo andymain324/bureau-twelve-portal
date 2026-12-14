@@ -1,26 +1,56 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Bureau Twelve palette: deep green, warm cream, brass. */
+@theme {
+  --color-forest-950: #0c241d;
+  --color-forest-900: #12322a;
+  --color-forest-800: #1a4236;
+  --color-forest-700: #255546;
+  --color-cream-50: #fcf9f3;
+  --color-cream-100: #f7f1e5;
+  --color-cream-200: #eee5d3;
+  --color-cream-300: #e0d3b9;
+  --color-brass-300: #d6bd8a;
+  --color-brass-400: #c4a46a;
+  --color-brass-500: #a9874f;
+  --color-brass-600: #8a6c3c;
+  --color-ink: #23231f;
+  --color-ink-soft: #5c5a52;
+
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-cream-100);
+  color: var(--color-ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-serif {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Small caps label used across the portal */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-brass-600);
+}
+
+.hairline {
+  border-color: color-mix(in srgb, var(--color-brass-500) 35%, transparent);
+}
+
+::selection {
+  background: var(--color-brass-300);
+  color: var(--color-forest-950);
 }

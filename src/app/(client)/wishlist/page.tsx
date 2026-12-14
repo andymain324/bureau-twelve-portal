@@ -1,0 +1,66 @@
+import { RemoveWishButton } from "@/components/RemoveWishButton";
+import { WishForm } from "@/components/WishForm";
+import { requireClient } from "@/lib/auth";
+import { formatDate, formatMoney } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+import { PRIORITY_LABEL, type WishlistItem } from "@/lib/types";
+
+export default async function WishlistPage() {
+  const profile = await requireClient();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("wishlist_items")
+    .select("*")
+    .eq("client_id", profile.id)
+    .order("priority", { ascending: true })
+    .order("created_at", { ascending: false });
+  const items = (data ?? []) as WishlistItem[];
+
+  return (
+    <div>
+      <section className="mb-14">
+        <div className="eyebrow">My Wishlist</div>
+        <h1 className="mt-2 text-5xl leading-tight text-forest-900">The pieces you&rsquo;re waiting for.</h1>
+      </section>
+
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <section>
+          {items.length === 0 ? (
+            <p className="border hairline bg-cream-50 p-12 text-center font-serif text-xl italic text-ink-soft">
+              Nothing here yet. Add the first piece you&rsquo;re hoping to find.
+            </p>
+          ) : (
+            <ul className="divide-y border-y hairline divide-brass-500/25">
+              {items.map((w) => (
+                <li key={w.id} className="py-7">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <div className="eyebrow">{w.brand}</div>
+                      <h2 className="mt-1 text-2xl text-forest-900">{w.model}</h2>
+                      {w.reference && <p className="mt-0.5 text-sm text-ink-soft">Ref. {w.reference}</p>}
+                    </div>
+                    <div className="text-right">
+                      <div className="eyebrow">Target budget</div>
+                      <div className="mt-1 font-serif text-xl tabular-nums text-forest-900">{formatMoney(w.target_budget)}</div>
+                    </div>
+                  </div>
+                  {w.notes && <p className="mt-3 max-w-prose font-serif text-lg italic text-ink-soft">{w.notes}</p>}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-ink-soft">
+                    <span>
+                      <span className={w.priority === 1 ? "text-brass-600" : ""}>{PRIORITY_LABEL[w.priority]} priority</span>
+                      {" · "}Added {formatDate(w.created_at)}
+                    </span>
+                    <RemoveWishButton id={w.id} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <aside className="lg:sticky lg:top-8 lg:self-start">
+          <WishForm />
+        </aside>
+      </div>
+    </div>
+  );
+}
