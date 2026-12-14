@@ -20,19 +20,19 @@ export function WishForm() {
       <div className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <label className="block">
           <span className="eyebrow">Brand *</span>
-          <input name="brand" required maxLength={80} placeholder="e.g. Rolex" className={inputClass} />
+          <input autoComplete="off" name="brand" required maxLength={80} placeholder="e.g. Rolex" className={inputClass} />
         </label>
         <label className="block">
           <span className="eyebrow">Model *</span>
-          <input name="model" required maxLength={120} placeholder="e.g. Cosmograph Daytona" className={inputClass} />
+          <input autoComplete="off" name="model" required maxLength={120} placeholder="e.g. Cosmograph Daytona" className={inputClass} />
         </label>
         <label className="block">
           <span className="eyebrow">Reference</span>
-          <input name="reference" maxLength={60} placeholder="If you know it" className={inputClass} />
+          <input autoComplete="off" name="reference" maxLength={60} placeholder="If you know it" className={inputClass} />
         </label>
         <label className="block">
           <span className="eyebrow">Budget (USD)</span>
-          <input name="target_budget" inputMode="decimal" maxLength={20} placeholder="e.g. 30,000" className={inputClass} />
+          <input autoComplete="off" name="target_budget" inputMode="decimal" maxLength={20} placeholder="e.g. 30,000" className={inputClass} />
         </label>
         <fieldset className="sm:col-span-2">
           <legend className="eyebrow">Priority</legend>

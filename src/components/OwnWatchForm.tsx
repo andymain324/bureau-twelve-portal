@@ -13,28 +13,28 @@ export function OwnWatchFields({ w }: { w?: Watch }) {
     <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
       <label className="block">
         <span className="eyebrow">Brand *</span>
-        <input name="brand" required maxLength={80} defaultValue={w?.brand} placeholder="e.g. Rolex" className={inputClass} />
+        <input autoComplete="off" name="brand" required maxLength={80} defaultValue={w?.brand} placeholder="e.g. Rolex" className={inputClass} />
       </label>
       <label className="block">
         <span className="eyebrow">Model *</span>
-        <input name="model" required maxLength={120} defaultValue={w?.model} placeholder="e.g. Submariner Date" className={inputClass} />
+        <input autoComplete="off" name="model" required maxLength={120} defaultValue={w?.model} placeholder="e.g. Submariner Date" className={inputClass} />
       </label>
       <label className="block">
         <span className="eyebrow">Reference</span>
-        <input name="reference" maxLength={60} defaultValue={w?.reference ?? ""} placeholder="If you know it" className={inputClass} />
+        <input autoComplete="off" name="reference" maxLength={60} defaultValue={w?.reference ?? ""} placeholder="If you know it" className={inputClass} />
       </label>
       <ReferenceLookupButton />
       <label className="block sm:col-span-2">
         <span className="eyebrow">Details</span>
-        <input name="specs" maxLength={400} defaultValue={w?.specs ?? ""} placeholder="Case size, material, movement (or use Look up)" className={inputClass} />
+        <input autoComplete="off" name="specs" maxLength={400} defaultValue={w?.specs ?? ""} placeholder="Case size, material, movement (or use Look up)" className={inputClass} />
       </label>
       <label className="block">
         <span className="eyebrow">Year</span>
-        <input name="year" inputMode="numeric" maxLength={4} defaultValue={w?.year ?? ""} placeholder="e.g. 2021" className={inputClass} />
+        <input autoComplete="off" name="year" inputMode="numeric" maxLength={4} defaultValue={w?.year ?? ""} placeholder="e.g. 2021" className={inputClass} />
       </label>
       <label className="block">
         <span className="eyebrow">Date you bought it</span>
-        <input name="purchase_date" type="date" defaultValue={w?.purchase_date ?? ""} className={inputClass} />
+        <input autoComplete="off" name="purchase_date" type="date" defaultValue={w?.purchase_date ?? ""} className={inputClass} />
       </label>
       <WatchOptionSelects condition={w?.condition} includes={w?.includes} selectClass={inputClass} />
     </div>
