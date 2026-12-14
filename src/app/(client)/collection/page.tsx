@@ -1,5 +1,8 @@
 import { OwnWatchForm } from "@/components/OwnWatchForm";
+import { ViewToggle } from "@/components/ViewToggle";
 import { WatchCard } from "@/components/WatchCard";
+import { WatchTile } from "@/components/WatchTile";
+import { cookies } from "next/headers";
 import { requireClient } from "@/lib/auth";
 import { estimatedTotal, signFileUrls, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -9,8 +12,11 @@ import type { WatchWithDetails } from "@/lib/types";
 // Reference look-ups run as server actions from this page.
 export const maxDuration = 120;
 
-export default async function MyCollectionPage() {
+export default async function MyCollectionPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const profile = await requireClient();
+  const asked = (await searchParams).view;
+  const saved = (await cookies()).get("collection_view")?.value;
+  const view: "list" | "grid" = (asked ?? saved) === "grid" ? "grid" : "list";
   const supabase = await createClient();
   const { data } = await supabase
     .from("watches")
@@ -65,11 +71,26 @@ export default async function MyCollectionPage() {
           Your collection will appear here. Andy will add the pieces you bought through Bureau Twelve, and you can add any others below.
         </p>
       ) : (
-        <div className="space-y-12">
-          {watches.map((w) => (
-            <WatchCard key={w.id} watch={w} urls={urls} clientId={profile.id} offerRequested={requested.has(w.id)} />
-          ))}
-        </div>
+        <>
+          <div className="mb-8 flex justify-end">
+            <ViewToggle view={view} />
+          </div>
+          {view === "grid" ? (
+            <ul className="grid grid-cols-2 gap-4 sm:gap-8 lg:grid-cols-3">
+              {watches.map((w) => (
+                <li key={w.id}>
+                  <WatchTile watch={w} urls={urls} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="space-y-12">
+              {watches.map((w) => (
+                <WatchCard key={w.id} watch={w} urls={urls} clientId={profile.id} offerRequested={requested.has(w.id)} />
+              ))}
+            </div>
+          )}
+        </>
       )}
       <div className="mt-12">
         <OwnWatchForm startOpen={watches.length === 0} />

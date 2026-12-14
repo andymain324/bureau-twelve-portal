@@ -100,7 +100,8 @@ contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`,
 ## Phase plan
 Client Home (`/`, Dec 14 2026, Andy's request): concise overview: welcome, tier/client no./since, collection value
 band with up to 4 piece thumbnails, visible cash offers, latest Selected For Me, top 3 wishlist, recent requests.
-My Collection moved to `/collection`. The header logo links home (`/` for clients, `/admin` for Andy).
+My Collection moved to `/collection`. My Collection has a List / Grid switch (Andy, Dec 14): grid = 3 per row on desktop, 2 on phones
+(`WatchTile`: photo, estimate range, live cash offer; opens the full card); choice kept in cookie `collection_view`. The header logo links home (`/` for clients, `/admin` for Andy).
 
 Phase 1 (current) — build one screen at a time, stop after each for Andy's review:
 1. Client "My Collection" — watches, photo, latest valuation + date, history, documents, signal selector, total value header. ✅ built

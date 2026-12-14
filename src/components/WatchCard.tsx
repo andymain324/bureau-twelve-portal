@@ -30,7 +30,7 @@ export function WatchCard({
   const title = `${watch.brand} ${watch.model}`;
 
   return (
-    <article className="grid border hairline bg-cream-50 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+    <article id={`watch-${watch.id}`} className="scroll-mt-24 grid border hairline bg-cream-50 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
       <WatchGallery photos={gallery} title={title} />
 
       <div className="flex flex-col gap-8 p-8 lg:p-10">
