@@ -14,10 +14,37 @@ A private, quiet-luxury records and curation tool. It should feel like a private
 It is **not** a shop or a chat app: no payments, no messaging/chat, no public pages. Clients still text Andy
 directly; the portal holds their collection records, valuations, wishlist, and Andy's curated recommendations.
 
-## Design
-- Palette: deep green (`forest-*`), warm cream (`cream-*`), brass/gold accents (`brass-*`). Defined in `src/app/globals.css`.
-- Type: Cormorant Garamond serif headings; Inter sans body. Small spaced uppercase labels use `.eyebrow`.
-- Generous whitespace, hairline brass rules (`.hairline`), no clutter, no bright UI colours, no icons for decoration.
+## Design (brand restyle, Dec 14 2026, from Andy's logo files)
+- Brand: Bureau Twelve, "Luxury Timepieces". Public site bureautwelve.com is built on **Showit** (black/cream/champagne);
+  client portal will live at **`clients.bureautwelve.com`** (Andy approved Dec 14 2026; domain registered at **GoDaddy**; CNAME to Vercel, **live Dec 14 2026**, SSL valid) linked from a button in the Showit menu.
+- Logo files (from Andy) in `public/brand/`: `logo-light.png` (for green/dark backgrounds), `logo-dark.png` (for cream),
+  `dial.png` (dial mark alone: top bar + photo placeholder). Browser icon `src/app/icon.png` = round stacked logo.
+- Palette in `src/app/globals.css`: deep green (`forest-*`) is the bold accent (top bar, login, main buttons, photo
+  panels); warm cream (`cream-*`) page background; champagne/rose gold from the logo (`brass-300..700`, names kept);
+  near-black `ink` for headings.
+- Type: **Libre Baskerville** headings (the logo's wordmark font); **Inter** body (the logo's tagline font).
+  Small spaced uppercase labels use `.eyebrow`. Hairline gold rules (`.hairline`).
+- Generous whitespace, no clutter, no bright UI colours, no icons for decoration.
+- **Design rules (Andy's polish review, Dec 14 2026). Every screen follows these:**
+  - Palette stays deep green / warm cream / brass; serif headlines; small tracked uppercase labels (`.eyebrow`).
+  - **Header is whisper-thin** (`src/components/SiteHeader.tsx`, shared by client + admin): ~56–64px, small wordmark
+    (`public/brand/wordmark-*.png`, cropped from Andy's logo art, never rebuilt in type), inline nav, name + sign out.
+    Logo links home. Reclaim the screen for content.
+  - **Photos:** every watch photo is shown through `WatchFrame` (`src/components/WatchFrame.tsx`): fixed aspect ratio
+    (default 4:5), warm cream matte, cropped to fill, optional crop focus/zoom. Never a bare image, never a stark white
+    rectangle. Empty slot = small, subtle dial motif on green; it must not dominate the card. Where clients add photos,
+    show the quiet guidance: "Natural light, plain surface, straight on — we'll take care of the rest."
+  - **Valuation language:** two distinct numbers, not competing valuations. (1) "Bureau Twelve Market Estimate": a
+    RETAIL market estimate shown as a range, with date, liquidity (Liquid / Steady / Slow), 2–3 line market note,
+    optional "Andy's note", and small print "Automated estimate from public market data, refreshed monthly.
+    Indicative only — not an offer." (2) "Andy's Cash Offer": admin-entered, with expiry, framed "Paid immediately —
+    no fees, no waiting."; if none, offer a "Request Andy's cash offer" action. Collection total = sum of market
+    estimate midpoints, labelled as estimated, with its basis stated (e.g. "for 2 of your 3 pieces").
+  - **No truncated text** (wrap instead), **no "—" placeholders** (say "Estimate to come" etc., or hide the field).
+  - Forms: hairline inputs, tracked labels, custom radios/selects; no default browser controls; placeholders must fit.
+  - Work in small steps; show Andy each screen (screenshots in /mnt/project-files/polish/).
+- **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Client Portal"). A more exclusive
+  "private client" layer for The Twelve is a future idea Andy is still shaping; don't build it until Andy defines it.
 
 ## Stack
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS v4. Note: in Next 16 `middleware.ts` is called `src/proxy.ts`.
@@ -34,23 +61,35 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   `watch_private` (serial, purchase_price) and `client_notes` (Andy's private notes about a client).
 - Guard triggers stop clients editing fields that aren't theirs: role/tier/member number/email on `profiles`;
   everything except `response` on `recommendations`; `status` and other clients' watches on `contact_requests`.
+- **Client-added watches (Dec 14 2026, migration `20261214000100_client_added_watches.sql`):** clients may add
+  watches bought elsewhere (`watches.added_by_client`, forced true by trigger `guard_watch_write`), and edit/remove
+  only those. Watches Andy recorded stay admin-only. Clients may upload photos/documents to any of their own watches
+  (`watch_files.uploaded_by`, set by trigger) and remove only their own uploads; Andy's files stay. Adding a watch
+  also files a contact request so Andy sees it and adds a valuation. Valuations/serials/prices stay admin-only.
 - Files: private buckets `watch-files` (`<client_id>/<watch_id>/<file>`) and `recommendation-photos`
   (`<client_id>/<file>`). Storage policy: first folder must equal the viewer's user id (or admin). Pages hand out
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (53 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (132 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
 Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
 - `profiles` (id = auth user) — full_name, email, phone, preferences, role, tier (client/collector/the_twelve),
   member_number, member_since. `client_notes` — admin-only notes.
-- `watches` — client_id, brand, model, reference, year, purchase_date, condition. `watch_private` — serial, purchase_price (admin-only).
+- `watches` — client_id, brand, model, reference, year, purchase_date, condition, includes, added_by_client. `watch_private` — serial, purchase_price (admin-only).
+  Condition uses Andy's dropdown (New / Unworn, Excellent, Very Good, Good, Fair, Poor; older free text kept);
+  `includes` is one of Complete Original Set / Box & Papers / Papers Only / Box Only / Naked / Watch Only (DB check).
+  Options live in `src/lib/watch-options.ts`.
 - `valuations` — watch_id, estimated_value, valued_on, note (many per watch, dated).
 - `signals` — one per watch (PK watch_id): keep / open_to_offers / would_trade; set by the client; private.
-- `watch_files` — watch_id, kind (photo/document), label, storage_path.
-- `wishlist_items` — client_id, brand, model, reference, notes, target_budget, priority (1 high–3 low), queue_position.
+- `watch_files` — watch_id, kind (photo/document), label, storage_path, uploaded_by, focus_x/focus_y (crop centre %,
+  default 50) and zoom (1–3) (Dec 14, migration `20261214000600_photo_crop.sql`). Only Andy can change them (no client
+  update policy): admin `PhotoCropper` (drag to move crop, zoom, replace photo); `photoCrop()` feeds `WatchFrame`.
+- `wishlist_items` — client_id, brand, model, reference, notes, target_budget, priority (1 high–3 low), queue_position,
+  photo_path (Dec 14: one photo per wish, private bucket `wishlist-photos` at `<client_id>/<item_id>/<file>`; check
+  constraint keeps it in the item's own folder; client or Andy can add/change/remove; `WishPhoto` component).
 - `recommendations` — client_id, description, price, photo_path, why_note, response (interested/pass), responded_at.
 - `contact_requests` — client_id, type (question/cash_offer/trade/inventory_interest), message, optional watch_id, status (new/in_progress/closed).
 
@@ -59,6 +98,11 @@ contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`,
 `events` + `rsvps`, `reviews` (annual curation memo), `occasions` (gift concierge).
 
 ## Phase plan
+Client Home (`/`, Dec 14 2026, Andy's request): concise overview: welcome, tier/client no./since, collection value
+band with up to 4 piece thumbnails, visible cash offers, latest Selected For Me, top 3 wishlist, recent requests.
+My Collection moved to `/collection`. My Collection has a List / Grid switch (Andy, Dec 14): grid = 3 per row on desktop, 2 on phones
+(`WatchTile`: photo, estimate range, live cash offer; opens the full card); choice kept in cookie `collection_view`. The header logo links home (`/` for clients, `/admin` for Andy).
+
 Phase 1 (current) — build one screen at a time, stop after each for Andy's review:
 1. Client "My Collection" — watches, photo, latest valuation + date, history, documents, signal selector, total value header. ✅ built
 2. Client "My Wishlist" — view, add, remove (with confirm). Queue position is admin-set (guard trigger) and hidden from clients until Phase 3. ✅ built
@@ -91,6 +135,24 @@ Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (And
   Occasion reminders for gift sourcing (admin side).
 - **Phase 7 — Polish.** Branding, custom domain on Vercel, email notifications (recommendation added, first-look live,
   statement ready, event invite). Portal shows member number and member-since (physical numbered card is offline ops).
+- **Bureau Twelve Intelligence (built Dec 14 2026, migration `20261214000300_ai_estimates.sql`, applied live).**
+  Claude (`claude-opus-5-5` + web search, server-side refusal fallbacks on) via `src/lib/ai.ts`.
+  (1) "Look up reference" button on watch forms fills brand/model/`watches.specs`; suggestion only, client confirms;
+  clients limited to 20 lookups/hour (`ai_lookups`). (2) `market_estimates` (retail, client-visible) +
+  `market_estimates_trade` (admin-only) written only through SECURITY DEFINER RPCs that require the secret in
+  `private.app_secrets` ('ingest'), which must equal Vercel env `CRON_SECRET`. Daily Vercel cron
+  (`vercel.json`, `/api/cron/estimates`) refreshes up to 6 watches older than `ESTIMATE_REFRESH_DAYS` (default 30);
+  new client watches are estimated right after adding; admin has "Refresh now"/"Refresh all estimates".
+  (3) `cash_offers` (one per watch): Andy's manual offer, visible to the client only when "show" is ticked.
+  **Dec 14 display rework (migration `20261214000500_estimate_display.sql`, Andy):** clients never see Andy's own
+  valuations (the `valuations` table is now Andy's private record). Client card shows only (1) the Bureau Twelve Market
+  Estimate: deliberately CONSERVATIVE retail range (prompt weights sold prices, estimate in lower half), liquidity,
+  typical time to sell ("60–90 days", "3–6 months"...), market note, optional `watch_notes` "Andy's note" (admin-only
+  write); and (2) Andy's Cash Offer (`cash_offers.expires_on`; `liveOffer()` hides expired/unshown) framed as the price
+  of immediacy vs the time to sell + fees, with "I'd like to proceed"; or "Request Andy's cash offer" (files a
+  `cash_offer` contact request via `requestCashOffer`). Totals = sum of estimate midpoints (`estimatedTotal`).
+  Verified working on the preview Dec 14 2026 (estimate + lookup). Andy: UI needs a polish pass across the board.
+  Cost estimate: roughly $0.15–0.30 per valuation, 5–10¢ per lookup. Env vars: `ANTHROPIC_API_KEY`, `CRON_SECRET`.
 - Why Claude Code over Lovable (Andy's call): ownership of code in his GitHub, higher design ceiling, same Supabase.
   Trade-off: Andy owns Supabase + Vercel accounts; Claude explains every step.
 
@@ -102,13 +164,13 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access. Seed applied. Privacy test 53/53 on the live project.
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop. Seed applied. Privacy test 132/132 on the live project (Dec 14, after photo_crop).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 
 ## Vercel
 - Project `bureau-twelve-portal` in Andy's Vercel team "Bureau Twelve" (Hobby), imported from GitHub; production branch `main`.
-- Env vars set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- Env vars set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; Dec 14: `ANTHROPIC_API_KEY`, `CRON_SECRET` (Production + Preview).
 - Phase 1 work lives on branch `phase-1` → Vercel preview deployments (behind Vercel login) for Andy's testing.
   `main` gets Phase 1 only after Andy signs off (two-client security test).
 

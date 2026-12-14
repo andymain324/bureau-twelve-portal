@@ -1,0 +1,151 @@
+import { formatDate, formatMoney } from "@/lib/format";
+import { CashOfferButton } from "@/components/CashOfferButton";
+import { formatRange, liveOffer } from "@/lib/collection";
+import { LIQUIDITY_LABEL, type CashOffer, type MarketEstimate, type TradeEstimate } from "@/lib/types";
+
+export const AI_DISCLAIMER = "Automated estimate from public market data, refreshed monthly. Indicative only — not an offer.";
+
+const range = (lo: number | null, hi: number | null) =>
+  lo != null && hi != null ? `${formatMoney(lo)} – ${formatMoney(hi)}` : null;
+
+function Sources({ e }: { e: MarketEstimate }) {
+  if (!e.sources?.length) return null;
+  return (
+    <details className="mt-2 text-xs text-ink-soft">
+      <summary className="cursor-pointer list-none hover:text-ink">Sources ({e.sources.length})</summary>
+      <ul className="mt-2 space-y-1">
+        {e.sources.map((s) => (
+          <li key={s.url} className="truncate">
+            <a href={s.url} target="_blank" rel="noreferrer noopener" className="border-b border-brass-400/40 hover:border-brass-500">
+              {s.title || s.url}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Client view (1 of 2): the Bureau Twelve Market Estimate. A conservative RETAIL range, never a single point. */
+export function MarketEstimateBlock({ estimate, andyNote }: { estimate: MarketEstimate | null; andyNote?: string | null }) {
+  const hasRange = estimate && estimate.retail_low != null && estimate.retail_high != null;
+  return (
+    <section>
+      <div className="eyebrow">Bureau Twelve Market Estimate</div>
+      <div className="mt-1 text-[0.7rem] text-ink-soft">Retail · what a collector would pay</div>
+      {hasRange ? (
+        <div className="mt-3 font-serif text-[1.7rem] leading-tight tabular-nums text-ink">
+          {formatRange(Number(estimate.retail_low), Number(estimate.retail_high))}
+        </div>
+      ) : (
+        <div className="mt-3 font-serif text-xl italic text-ink-soft">Estimate to come</div>
+      )}
+      {estimate && (estimate.liquidity || estimate.time_to_sell) && (
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-ink-soft">
+          {estimate.liquidity && (
+            <div className="flex gap-1.5">
+              <dt>Liquidity</dt>
+              <dd className="text-ink">{LIQUIDITY_LABEL[estimate.liquidity]}</dd>
+            </div>
+          )}
+          {estimate.time_to_sell && (
+            <div className="flex gap-1.5">
+              <dt>Typical time to sell</dt>
+              <dd className="text-ink">{estimate.time_to_sell}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {estimate?.summary && <p className="mt-3 max-w-prose font-serif text-[0.95rem] leading-relaxed italic text-ink-soft">{estimate.summary}</p>}
+      {andyNote && (
+        <p className="mt-3 border-l-2 border-brass-400/70 pl-3 text-sm text-ink">
+          <span className="eyebrow mr-2">Andy&rsquo;s note</span>
+          {andyNote}
+        </p>
+      )}
+      <p className="mt-4 text-[0.66rem] leading-relaxed text-ink-soft/80">
+        {estimate ? <>Updated {formatDate(estimate.created_at.slice(0, 10))}. </> : null}
+        {AI_DISCLAIMER}
+      </p>
+      {estimate && <Sources e={estimate} />}
+    </section>
+  );
+}
+
+/** Client view (2 of 2): Andy's Cash Offer, the price of immediacy. Or a way to ask for one. */
+export function CashOfferPanel({
+  watchId,
+  offer,
+  timeToSell,
+  requested,
+}: {
+  watchId: string;
+  offer: CashOffer | null;
+  timeToSell?: string | null;
+  requested?: boolean;
+}) {
+  const live = liveOffer(offer);
+  if (!live)
+    return (
+      <section className="border hairline bg-cream-100/60 p-6">
+        <div className="eyebrow">Andy&rsquo;s Cash Offer</div>
+        <p className="mt-3 font-serif text-lg leading-snug text-ink">A firm number, paid immediately.</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          No listing, no fees, no waiting for a buyer. Andy will look at this piece and post an offer here.
+        </p>
+        <div className="mt-5">
+          <CashOfferButton watchId={watchId} pending={requested} />
+        </div>
+      </section>
+    );
+  return (
+    <section className="bg-forest-950 p-6 text-cream-50">
+      <div className="text-[0.66rem] tracking-[0.22em] uppercase text-brass-300">Andy&rsquo;s Cash Offer</div>
+      <div className="mt-3 font-serif text-[2rem] leading-none tabular-nums">{formatMoney(live.amount)}</div>
+      <p className="mt-2 text-sm text-brass-300">Paid immediately — no fees, no waiting.</p>
+      <ul className="mt-4 space-y-1.5 border-t border-brass-400/25 pt-4 text-xs leading-relaxed text-cream-50/75">
+        <li>Funds the same day you hand it over. No listing, photos, or strangers.</li>
+        <li>
+          A private sale at the market estimate typically takes {timeToSell ?? "months"}, and selling fees of 5–15% are common.
+        </li>
+        {live.expires_on && <li>Offer valid until {formatDate(live.expires_on)}.</li>}
+      </ul>
+      {live.note && <p className="mt-4 font-serif text-[0.95rem] italic text-cream-50/85">&ldquo;{live.note}&rdquo; — Andy</p>}
+      <div className="mt-5">
+        <CashOfferButton watchId={watchId} proceed dark pending={requested} />
+      </div>
+    </section>
+  );
+}
+
+/** Admin view: retail and trade side by side. */
+export function AdminIntelligence({ estimate, trade }: { estimate: MarketEstimate | null; trade: TradeEstimate | null }) {
+  if (!estimate) return <p className="text-sm text-ink-soft">No estimate yet.</p>;
+  return (
+    <div className="space-y-3 text-sm">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <div className="eyebrow">Retail market estimate · client sees range</div>
+          <div className="mt-1 font-serif text-xl tabular-nums">{formatMoney(estimate.retail_estimate)}</div>
+          <div className="text-xs text-ink-soft">{range(estimate.retail_low, estimate.retail_high)}</div>
+        </div>
+        <div>
+          <div className="eyebrow">Trade / dealer · you only</div>
+          <div className="mt-1 font-serif text-xl tabular-nums">{formatMoney(trade?.trade_estimate)}</div>
+          <div className="text-xs text-ink-soft">{range(trade?.trade_low ?? null, trade?.trade_high ?? null)}</div>
+        </div>
+      </div>
+      {(estimate.liquidity || estimate.time_to_sell) && (
+        <p className="text-xs text-ink-soft">
+          {estimate.liquidity && <>Liquidity: {LIQUIDITY_LABEL[estimate.liquidity]}</>}
+          {estimate.liquidity && estimate.time_to_sell && " · "}
+          {estimate.time_to_sell && <>Typical time to sell: {estimate.time_to_sell}</>}
+        </p>
+      )}
+      {estimate.summary && <p className="font-serif italic text-ink-soft">{estimate.summary}</p>}
+      {trade?.trade_note && <p className="text-ink-soft"><span className="eyebrow">Trade note · </span>{trade.trade_note}</p>}
+      <p className="text-[0.7rem] text-ink-soft/80">Updated {formatDate(estimate.created_at.slice(0, 10))}. {AI_DISCLAIMER}</p>
+      <Sources e={estimate} />
+    </div>
+  );
+}

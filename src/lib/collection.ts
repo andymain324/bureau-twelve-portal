@@ -1,7 +1,67 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Valuation, WatchWithDetails } from "@/lib/types";
+import type { MarketEstimate, Valuation, WatchWithDetails } from "@/lib/types";
 
-export const WATCH_SELECT = "*, valuations(*), watch_files(*), signals(status)";
+export const WATCH_SELECT =
+  "*, valuations(*), watch_files(*), signals(status), market_estimates(id, retail_estimate, retail_low, retail_high, summary, sources, liquidity, time_to_sell, created_at), cash_offers(amount, note, show_to_client, expires_on, updated_at), watch_notes(note)";
+
+/** Newest Bureau Twelve Intelligence estimate, if any. */
+export function latestEstimate(e: MarketEstimate[] | null | undefined) {
+  return [...(e ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+}
+
+/** The figure a watch counts at: Andy's own valuation first, else the AI retail estimate. */
+export function currentValue(w: Pick<WatchWithDetails, "valuations"> & { market_estimates?: MarketEstimate[] }) {
+  const v = latestValuation(w.valuations);
+  if (v) return { value: Number(v.estimated_value), date: v.valued_on, source: "andy" as const };
+  const e = latestEstimate(w.market_estimates);
+  if (e?.retail_estimate != null) return { value: Number(e.retail_estimate), date: e.created_at.slice(0, 10), source: "ai" as const };
+  return null;
+}
+
+/** Andy's cash offer if he has chosen to show it and it has not expired. */
+/** Andy's crop settings for a photo, in the shape WatchFrame takes. */
+export function photoCrop(f: { focus_x?: number | null; focus_y?: number | null; zoom?: number | null } | undefined) {
+  return { focus: { x: f?.focus_x ?? 50, y: f?.focus_y ?? 50 }, zoom: Number(f?.zoom ?? 1) };
+}
+
+export function liveOffer(o: { amount: number; show_to_client: boolean; expires_on: string | null; note: string | null } | null | undefined) {
+  if (!o || !o.show_to_client) return null;
+  if (o.expires_on && o.expires_on < new Date().toISOString().slice(0, 10)) return null;
+  return o;
+}
+
+/** The Bureau Twelve Market Estimate for a watch: a retail range, its midpoint and date. */
+export function marketEstimate(w: { market_estimates?: MarketEstimate[] }) {
+  const e = latestEstimate(w.market_estimates);
+  if (!e) return null;
+  const mid = e.retail_estimate ?? (e.retail_low != null && e.retail_high != null ? (Number(e.retail_low) + Number(e.retail_high)) / 2 : null);
+  const low = e.retail_low ?? mid;
+  const high = e.retail_high ?? mid;
+  if (low == null || high == null) return null;
+  return { low: Number(low), high: Number(high), mid: (Number(low) + Number(high)) / 2, date: e.created_at.slice(0, 10), estimate: e };
+}
+
+/** Estimated collection value: sum of market-estimate midpoints, with how many pieces it covers. */
+export function estimatedTotal(watches: { market_estimates?: MarketEstimate[] }[]) {
+  let total = 0;
+  let counted = 0;
+  let asOf: string | null = null;
+  for (const w of watches) {
+    const m = marketEstimate(w);
+    if (!m) continue;
+    total += m.mid;
+    counted += 1;
+    if (!asOf || m.date > asOf) asOf = m.date;
+  }
+  return { total, counted, of: watches.length, asOf };
+}
+
+/** "$21,500–$27,000", compact for tight spaces when asked. */
+export function formatRange(low: number, high: number, compact = false) {
+  const f = (n: number) =>
+    compact && n >= 1000 ? `$${(Math.round(n / 100) / 10).toString().replace(/\.0$/, "")}k` : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+  return low === high ? f(low) : `${f(low)}–${f(high)}`;
+}
 
 /** Oldest to newest. */
 export function sortedValuations(v: Valuation[]) {
@@ -11,16 +71,18 @@ export function latestValuation(v: Valuation[]) {
   const s = sortedValuations(v);
   return s[s.length - 1] ?? null;
 }
-export function collectionTotal(watches: WatchWithDetails[]) {
+export function collectionTotal(watches: (Pick<WatchWithDetails, "valuations"> & { market_estimates?: MarketEstimate[] })[]) {
   let total = 0;
   let asOf: string | null = null;
+  let includesAi = false;
   for (const w of watches) {
-    const l = latestValuation(w.valuations);
-    if (!l) continue;
-    total += Number(l.estimated_value);
-    if (!asOf || l.valued_on > asOf) asOf = l.valued_on;
+    const c = currentValue(w);
+    if (!c) continue;
+    total += c.value;
+    if (c.source === "ai") includesAi = true;
+    if (!asOf || c.date > asOf) asOf = c.date;
   }
-  return { total, asOf };
+  return { total, asOf, includesAi };
 }
 
 /** Short-lived private links (1 hour) for photos and documents. Storage rules check ownership. */

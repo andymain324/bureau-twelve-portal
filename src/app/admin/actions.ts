@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { refreshEstimate } from "@/lib/estimates";
+import { cleanIncludes } from "@/lib/watch-options";
 
 // Every action re-checks that the caller is Andy. The database's own rules
 // enforce the same thing again, so a mistake here still cannot leak data.
@@ -65,6 +68,8 @@ function watchFields(f: FormData) {
     year: int(f, "year"),
     purchase_date: date(f, "purchase_date"),
     condition: text(f, "condition", 200),
+    includes: cleanIncludes(f.get("includes")),
+    specs: text(f, "specs", 400),
   };
 }
 
@@ -147,6 +152,35 @@ export async function deleteWatchFile(clientId: string, fileId: string): Promise
   return fail(error);
 }
 
+/** Andy re-crops a photo: crop centre (0–100 %) and zoom (1–3). */
+export async function saveCrop(clientId: string, fileId: string, x: number, y: number, zoom: number): Promise<Result> {
+  const supabase = await db();
+  const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo));
+  const { error } = await supabase
+    .from("watch_files")
+    .update({ focus_x: Math.round(clamp(x, 0, 100)), focus_y: Math.round(clamp(y, 0, 100)), zoom: Math.round(clamp(zoom, 1, 3) * 100) / 100 })
+    .eq("id", fileId)
+    .eq("kind", "photo");
+  refresh(clientId);
+  return fail(error);
+}
+
+/** Andy swaps in a better photo (already uploaded to `newPath`); the old file is removed and the crop reset. */
+export async function replacePhoto(clientId: string, fileId: string, newPath: string): Promise<Result> {
+  const supabase = await db();
+  const { data: old } = await supabase.from("watch_files").select("storage_path, watch_id").eq("id", fileId).single();
+  if (!old) return { error: "Photo not found." };
+  if (!newPath.startsWith(`${clientId}/${old.watch_id}/`)) return { error: "That photo is in the wrong folder." };
+  const { error } = await supabase
+    .from("watch_files")
+    .update({ storage_path: newPath, focus_x: 50, focus_y: 50, zoom: 1 })
+    .eq("id", fileId);
+  if (error) return fail(error);
+  await supabase.storage.from("watch-files").remove([old.storage_path]);
+  refresh(clientId);
+  return { error: null };
+}
+
 // ---------- Wishlist ----------
 function wishFields(f: FormData) {
   const p = int(f, "priority");
@@ -176,7 +210,19 @@ export async function updateWishlistItem(clientId: string, id: string, f: FormDa
 }
 export async function deleteWishlistItem(clientId: string, id: string): Promise<Result> {
   const supabase = await db();
+  const { data: item } = await supabase.from("wishlist_items").select("photo_path").eq("id", id).single();
   const { error } = await supabase.from("wishlist_items").delete().eq("id", id);
+  if (!error && item?.photo_path) await supabase.storage.from("wishlist-photos").remove([item.photo_path]);
+  refresh(clientId);
+  return fail(error);
+}
+
+export async function setWishlistPhoto(clientId: string, id: string, path: string | null): Promise<Result> {
+  const supabase = await db();
+  if (path && !path.startsWith(`${clientId}/${id}/`)) return { error: "Unexpected file location." };
+  const { data: before } = await supabase.from("wishlist_items").select("photo_path").eq("id", id).single();
+  const { error } = await supabase.from("wishlist_items").update({ photo_path: path }).eq("id", id);
+  if (!error && before?.photo_path && before.photo_path !== path) await supabase.storage.from("wishlist-photos").remove([before.photo_path]);
   refresh(clientId);
   return fail(error);
 }
@@ -214,4 +260,51 @@ export async function setRequestStatus(clientId: string, id: string, status: str
 
 export async function setRequestStatusForm(clientId: string, id: string, f: FormData): Promise<void> {
   await setRequestStatus(clientId, id, String(f.get("status")));
+}
+
+// ---------- Bureau Twelve Intelligence ----------
+/** Refresh one watch's AI estimate now (Andy waits for it). */
+export async function refreshWatchEstimate(clientId: string, watchId: string): Promise<Result> {
+  await requireAdmin();
+  const r = await refreshEstimate(watchId);
+  refresh(clientId);
+  return r;
+}
+
+/** Refresh every watch for a client in the background. */
+export async function refreshClientEstimates(clientId: string): Promise<Result> {
+  const supabase = await db();
+  const { data } = await supabase.from("watches").select("id").eq("client_id", clientId);
+  const ids = (data ?? []).map((w) => w.id as string);
+  after(async () => {
+    for (const id of ids) await refreshEstimate(id);
+  });
+  return { error: null };
+}
+
+/** Andy's cash offer on a watch. Empty amount removes the offer. */
+export async function saveCashOffer(clientId: string, watchId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const amount = num(f, "amount");
+  if (amount == null) {
+    await supabase.from("cash_offers").delete().eq("watch_id", watchId);
+  } else if (amount >= 0) {
+    await supabase.from("cash_offers").upsert({
+      watch_id: watchId,
+      amount,
+      note: text(f, "note", 600),
+      show_to_client: f.get("show_to_client") === "on",
+      expires_on: /^\d{4}-\d{2}-\d{2}$/.test(String(f.get("expires_on") ?? "")) ? String(f.get("expires_on")) : null,
+    }, { onConflict: "watch_id" });
+  }
+  refresh(clientId);
+}
+
+/** Andy's optional note shown to the client under the market estimate. Empty clears it. */
+export async function saveWatchNote(clientId: string, watchId: string, f: FormData): Promise<void> {
+  const supabase = await db();
+  const note = text(f, "andy_note", 300);
+  if (!note) await supabase.from("watch_notes").delete().eq("watch_id", watchId);
+  else await supabase.from("watch_notes").upsert({ watch_id: watchId, note }, { onConflict: "watch_id" });
+  refresh(clientId);
 }

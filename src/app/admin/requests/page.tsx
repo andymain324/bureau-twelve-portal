@@ -12,7 +12,7 @@ function RequestList({ items }: { items: Row[] }) {
       {items.map((r) => (
         <li key={r.id} className="grid gap-3 px-6 py-5 md:grid-cols-[14rem_1fr_auto] md:gap-8">
           <div>
-            <Link href={`/admin/clients/${r.client_id}`} className="font-serif text-lg text-forest-900 hover:text-brass-600">
+            <Link href={`/admin/clients/${r.client_id}`} className="font-serif text-lg text-ink hover:text-brass-600">
               {r.profiles?.full_name ?? "Client"}
             </Link>
             <div className="text-xs text-ink-soft">
@@ -45,7 +45,7 @@ export default async function AdminRequestsPage() {
   return (
     <div>
       <div className="eyebrow">Requests</div>
-      <h1 className="mt-2 mb-10 text-5xl text-forest-900">What clients have asked.</h1>
+      <h1 className="mt-2 mb-10 text-[2.6rem] text-ink">What clients have asked.</h1>
       {open.length === 0 ? <p className="font-serif text-lg italic text-ink-soft">Nothing open. All caught up.</p> : <RequestList items={open} />}
       {closed.length > 0 && (
         <details className="mt-12">

@@ -3,10 +3,16 @@ import { notFound } from "next/navigation";
 import * as A from "@/app/admin/actions";
 import { ConfirmDelete } from "@/components/admin/ConfirmDelete";
 import { FileUploader } from "@/components/admin/FileUploader";
+import { PhotoCropper } from "@/components/admin/PhotoCropper";
+import { WishPhoto } from "@/components/WishPhoto";
+import { ActionButton } from "@/components/admin/ActionButton";
+import { AdminIntelligence } from "@/components/Intelligence";
+import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
+import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
-import { collectionTotal, latestValuation, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
+import { collectionTotal, latestEstimate, latestValuation, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -17,6 +23,7 @@ import {
   type ContactRequest,
   type Profile,
   type Recommendation,
+  type TradeEstimate,
   type WatchWithDetails,
   type WishlistItem,
 } from "@/lib/types";
@@ -29,9 +36,11 @@ function WatchFields({ w, p }: { w?: WatchWithDetails; p?: Private }) {
       <Field label="Brand *" name="brand" defaultValue={w?.brand} required />
       <Field label="Model *" name="model" defaultValue={w?.model} required />
       <Field label="Reference" name="reference" defaultValue={w?.reference} />
+      <ReferenceLookupButton />
+      <Field label="Details" name="specs" defaultValue={w?.specs} className="sm:col-span-3" placeholder="Case size, material, movement (or use Look up)" />
       <Field label="Year" name="year" type="number" defaultValue={w?.year} />
       <Field label="Purchase date" name="purchase_date" type="date" defaultValue={w?.purchase_date} />
-      <Field label="Condition" name="condition" defaultValue={w?.condition} />
+      <WatchOptionSelects condition={w?.condition} includes={w?.includes} selectClass={adminInput} />
       <Field label="Serial · admin only" name="serial" defaultValue={p?.serial} />
       <Field label="Purchase price · admin only" name="purchase_price" defaultValue={p?.purchase_price} placeholder="USD" />
     </div>
@@ -59,6 +68,11 @@ function WishFields({ w }: { w?: WishlistItem }) {
   );
 }
 
+// Estimate refreshes and look-ups run as server actions from this page.
+export const maxDuration = 300;
+
+const defaultExpiry = () => new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+
 export default async function AdminClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -83,8 +97,14 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
     ? await supabase.from("watch_private").select("*").in("watch_id", watches.map((w) => w.id))
     : { data: [] };
   const priv = new Map(((privRows ?? []) as Private[]).map((p) => [p.watch_id, p]));
+  const estimateIds = watches.map((w) => latestEstimate(w.market_estimates)?.id).filter((x): x is string => !!x);
+  const { data: tradeRows } = estimateIds.length
+    ? await supabase.from("market_estimates_trade").select("*").in("estimate_id", estimateIds)
+    : { data: [] };
+  const trades = new Map(((tradeRows ?? []) as TradeEstimate[]).map((t) => [t.estimate_id, t]));
   const urls = await signFileUrls(supabase, watches.flatMap((w) => w.watch_files.map((f) => f.storage_path)));
   const recUrls = await signFileUrls(supabase, recs.map((r) => r.photo_path).filter((p): p is string => !!p), "recommendation-photos");
+  const wishUrls = await signFileUrls(supabase, wishes.map((w) => w.photo_path).filter((p): p is string => !!p), "wishlist-photos");
   const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
   const firstName = c.full_name.split(" ")[0];
   const { total } = collectionTotal(watches);
@@ -92,19 +112,19 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
   return (
     <div className="space-y-10">
       <div>
-        <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-forest-900">← All clients</Link>
+        <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">← All clients</Link>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
           <div>
             <div className="eyebrow">
               {TIER_LABEL[c.tier]}
               {c.member_number != null && <> · No. {String(c.member_number).padStart(3, "0")}</>} · since {formatDate(c.member_since)}
             </div>
-            <h1 className="mt-1 text-5xl text-forest-900">{c.full_name || c.email}</h1>
+            <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
-            <div className="mt-1 font-serif text-4xl tabular-nums text-forest-900">{formatMoney(total)}</div>
+            <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{formatMoney(total)}</div>
           </div>
         </div>
       </div>
@@ -118,7 +138,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
             {reqs.map((r) => (
               <li key={r.id} className="grid gap-3 py-4 md:grid-cols-[12rem_1fr_auto] md:gap-6">
                 <div>
-                  <div className="text-sm text-forest-900">{CONTACT_TYPE_LABEL[r.type]}</div>
+                  <div className="text-sm text-ink">{CONTACT_TYPE_LABEL[r.type]}</div>
                   <div className="text-xs text-ink-soft">{formatDate(r.created_at)}</div>
                 </div>
                 <div className="text-sm">
@@ -132,27 +152,48 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
         )}
       </Panel>
 
-      <Panel title="Collection" aside={<span className="text-xs text-ink-soft">{watches.length} pieces</span>}>
+      <Panel
+        title="Collection"
+        aside={
+          <span className="flex flex-wrap items-center gap-4 text-xs text-ink-soft">
+            {watches.length} pieces
+            {watches.length > 0 && (
+              <ActionButton
+                action={A.refreshClientEstimates.bind(null, id)}
+                label="Refresh all estimates"
+                busyLabel="Starting…"
+                doneLabel="Refreshing in the background. Reload in a few minutes."
+              />
+            )}
+          </span>
+        }
+      >
         <div className="space-y-10">
           {watches.map((w) => {
             const p = priv.get(w.id);
             const latest = latestValuation(w.valuations);
             const history = sortedValuations(w.valuations).reverse();
+            const est = latestEstimate(w.market_estimates);
+            const offer = w.cash_offers;
             return (
               <article key={w.id} className="border-b hairline pb-10 last:border-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="eyebrow">{w.brand}</div>
-                    <h3 className="text-2xl text-forest-900">{w.model}</h3>
+                    <div className="eyebrow">
+                      {w.brand}
+                      {w.added_by_client && <span className="ml-2 bg-forest-900 px-2 py-0.5 text-brass-300">Added by client</span>}
+                    </div>
+                    <h3 className="text-2xl text-ink">{w.model}</h3>
                     <p className="text-sm text-ink-soft">
-                      {[w.reference && `Ref. ${w.reference}`, w.year, w.condition].filter(Boolean).join(" · ")}
+                      {[w.reference && `Ref. ${w.reference}`, w.year, w.condition, w.includes].filter(Boolean).join(" · ")}
                     </p>
+                    {w.specs && <p className="mt-1 text-xs text-ink-soft/80">{w.specs}</p>}
                     <p className="mt-1 text-xs text-ink-soft">
                       Serial {p?.serial ?? "—"} · Bought {formatDate(w.purchase_date)} for {formatMoney(p?.purchase_price)}
                     </p>
                   </div>
                   <div className="text-right">
-                    <div className="font-serif text-2xl tabular-nums text-forest-900">{formatMoney(latest?.estimated_value)}</div>
+                    <div className="font-serif text-2xl tabular-nums text-ink">{formatMoney(latest?.estimated_value)}</div>
                     <div className="text-xs text-ink-soft">{latest ? formatDate(latest.valued_on) : "No valuation"}</div>
                     <div className="mt-2 inline-block border hairline px-3 py-1 text-[0.62rem] tracking-[0.2em] uppercase text-brass-600">
                       Client says: {SIGNAL_LABEL[w.signals?.status ?? "keep"]}
@@ -160,9 +201,45 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                   </div>
                 </div>
 
+                <div className="mt-6 grid gap-8 border-y hairline py-6 lg:grid-cols-[3fr_2fr]">
+                  <div>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                      <h4 className="eyebrow">Bureau Twelve Intelligence</h4>
+                      <ActionButton
+                        action={A.refreshWatchEstimate.bind(null, id, w.id)}
+                        label={est ? "Refresh now" : "Estimate now"}
+                        busyLabel="Searching the market… up to a minute"
+                        doneLabel="Updated."
+                      />
+                    </div>
+                    <AdminIntelligence estimate={est} trade={est ? trades.get(est.id) ?? null : null} />
+                    <form action={A.saveWatchNote.bind(null, id, w.id)} className="mt-5 flex flex-wrap items-end gap-4">
+                      <Field
+                        label="Your note under the estimate (client sees)"
+                        name="andy_note"
+                        defaultValue={w.watch_notes?.note}
+                        placeholder="e.g. Strong example: I'd place yours at the top of the range"
+                        className="min-w-[16rem] flex-1"
+                      />
+                      <SaveButton>Save note</SaveButton>
+                    </form>
+                  </div>
+                  <form action={A.saveCashOffer.bind(null, id, w.id)} className="space-y-4">
+                    <h4 className="eyebrow">Your cash offer</h4>
+                    <Field label="Amount (USD)" name="amount" defaultValue={offer?.amount} placeholder="Leave empty for no offer" />
+                    <Field label="Note to client" name="note" defaultValue={offer?.note} />
+                    <Field label="Valid until" name="expires_on" type="date" defaultValue={offer?.expires_on ?? defaultExpiry()} />
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" name="show_to_client" defaultChecked={offer?.show_to_client ?? false} />
+                      Show this offer to the client
+                    </label>
+                    <SaveButton>Save offer</SaveButton>
+                  </form>
+                </div>
+
                 <div className="mt-6 grid gap-8 lg:grid-cols-2">
                   <div>
-                    <h4 className="eyebrow mb-3">Valuations</h4>
+                    <h4 className="eyebrow mb-3">Your valuations · private, not shown to client</h4>
                     <ul className="space-y-2 text-sm">
                       {history.map((v) => (
                         <li key={v.id} className="flex items-baseline justify-between gap-3">
@@ -182,25 +259,46 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                   </div>
                   <div>
                     <h4 className="eyebrow mb-3">Photos &amp; documents</h4>
-                    {w.watch_files.length === 0 ? (
-                      <p className="text-sm text-ink-soft">None yet.</p>
-                    ) : (
-                      <ul className="space-y-2 text-sm">
-                        {w.watch_files.map((f) => (
-                          <li key={f.id} className="flex items-center justify-between gap-3">
-                            <span className="flex items-center gap-3">
-                              {f.kind === "photo" && urls.get(f.storage_path) && (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={urls.get(f.storage_path)} alt="" className="h-10 w-10 border hairline object-cover" />
-                              )}
-                              <a href={urls.get(f.storage_path)} target="_blank" rel="noreferrer" className="border-b border-brass-400/40">
-                                {f.label}
-                              </a>
-                              <span className="text-xs text-ink-soft">{f.kind}</span>
-                            </span>
-                            <ConfirmDelete action={A.deleteWatchFile.bind(null, id, f.id)} label="Remove" question="Remove this file?" />
-                          </li>
-                        ))}
+                    {w.watch_files.length === 0 && <p className="text-sm text-ink-soft">None yet.</p>}
+                    {w.watch_files.filter((f) => f.kind === "photo" && urls.get(f.storage_path)).length > 0 && (
+                      <ul className="space-y-6">
+                        {w.watch_files
+                          .filter((f) => f.kind === "photo" && urls.get(f.storage_path))
+                          .map((f) => {
+                            const c = photoCrop(f);
+                            return (
+                              <li key={f.id} className="border-b hairline pb-6">
+                                <PhotoCropper
+                                  clientId={id}
+                                  watchId={w.id}
+                                  fileId={f.id}
+                                  src={urls.get(f.storage_path)!}
+                                  label={`${f.label}${f.uploaded_by === id ? " · from client" : ""}`}
+                                  initial={{ x: c.focus.x, y: c.focus.y, zoom: c.zoom }}
+                                />
+                                <div className="mt-3 text-right">
+                                  <ConfirmDelete action={A.deleteWatchFile.bind(null, id, f.id)} label="Remove photo" question="Remove this photo?" />
+                                </div>
+                              </li>
+                            );
+                          })}
+                      </ul>
+                    )}
+                    {w.watch_files.some((f) => f.kind === "document") && (
+                      <ul className="mt-4 space-y-2 text-sm">
+                        {w.watch_files
+                          .filter((f) => f.kind === "document")
+                          .map((f) => (
+                            <li key={f.id} className="flex items-center justify-between gap-3">
+                              <span className="flex items-center gap-3">
+                                <a href={urls.get(f.storage_path)} target="_blank" rel="noreferrer" className="border-b border-brass-400/40">
+                                  {f.label}
+                                </a>
+                                <span className="text-xs text-ink-soft">document{f.uploaded_by === id && " · from client"}</span>
+                              </span>
+                              <ConfirmDelete action={A.deleteWatchFile.bind(null, id, f.id)} label="Remove" question="Remove this file?" />
+                            </li>
+                          ))}
                       </ul>
                     )}
                     <div className="mt-4">
@@ -240,9 +338,10 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
             {wishes.map((w) => (
               <li key={w.id} className="border-b hairline pb-5">
                 <div className="flex items-start justify-between gap-4">
-                  <div>
+                  <WishPhoto asAdmin size="sm" clientId={id} itemId={w.id} src={w.photo_path ? wishUrls.get(w.photo_path) : undefined} label={`${w.brand} ${w.model}`} />
+                  <div className="min-w-0 flex-1">
                     <div className="eyebrow">{w.brand}</div>
-                    <div className="font-serif text-xl text-forest-900">{w.model}</div>
+                    <div className="font-serif text-xl text-ink">{w.model}</div>
                     <div className="text-xs text-ink-soft">
                       {[w.reference && `Ref. ${w.reference}`, `${PRIORITY_LABEL[w.priority]} priority`, w.queue_position != null && `Queue #${w.queue_position}`]
                         .filter(Boolean)
@@ -316,7 +415,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                       <img src={recUrls.get(r.photo_path)} alt="" className="h-16 w-16 border hairline object-cover" />
                     )}
                     <div className="flex-1">
-                      <div className="font-serif text-lg text-forest-900">{r.description}</div>
+                      <div className="font-serif text-lg text-ink">{r.description}</div>
                       <div className="text-xs text-ink-soft">
                         {formatMoney(r.price)} · sent {formatDate(r.created_at)}
                       </div>

@@ -23,6 +23,7 @@ export function Field({
     <label className={`block ${className}`}>
       <span className="eyebrow">{label}</span>
       <input
+        autoComplete="off"
         name={name}
         type={type}
         required={required}
@@ -58,7 +59,7 @@ export function Panel({ title, children, aside }: { title: string; children: Rea
   return (
     <section className="border hairline bg-cream-50">
       <header className="flex items-center justify-between border-b hairline px-6 py-4 lg:px-8">
-        <h2 className="text-2xl text-forest-900">{title}</h2>
+        <h2 className="text-2xl text-ink">{title}</h2>
         {aside}
       </header>
       <div className="p-6 lg:p-8">{children}</div>
@@ -70,7 +71,7 @@ export function Panel({ title, children, aside }: { title: string; children: Rea
 export function Disclosure({ summary, children, open }: { summary: string; children: React.ReactNode; open?: boolean }) {
   return (
     <details className="group" open={open}>
-      <summary className="cursor-pointer list-none text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-forest-900">
+      <summary className="cursor-pointer list-none text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">
         <span className="group-open:hidden">{summary}</span>
         <span className="hidden group-open:inline">Close</span>
       </summary>

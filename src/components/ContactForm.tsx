@@ -59,7 +59,7 @@ export function ContactForm({ watches }: { watches: WatchOption[] }) {
                 on ? "border-forest-900 bg-forest-900 text-cream-50" : "hairline bg-cream-50 hover:border-brass-500"
               }`}
             >
-              <div className={`text-2xl font-serif ${on ? "text-cream-50" : "text-forest-900"}`}>{c.title}</div>
+              <div className={`text-2xl font-serif ${on ? "text-cream-50" : "text-ink"}`}>{c.title}</div>
               <p className={`mt-2 text-sm ${on ? "text-cream-50/70" : "text-ink-soft"}`}>{c.line}</p>
               <div className={`mt-6 text-[0.65rem] tracking-[0.25em] uppercase ${on ? "text-brass-300" : "text-brass-600"}`}>
                 {on ? "Selected" : "Choose"}
@@ -82,7 +82,7 @@ export function ContactForm({ watches }: { watches: WatchOption[] }) {
           className="mt-10 border hairline bg-cream-50 p-8 lg:p-10"
         >
           <input type="hidden" name="type" value={active.type} />
-          <h2 className="text-2xl text-forest-900">{active.title}</h2>
+          <h2 className="text-2xl text-ink">{active.title}</h2>
           {active.watchLabel && (
             <label className="mt-6 block max-w-md">
               <span className="eyebrow">{active.watchLabel}</span>

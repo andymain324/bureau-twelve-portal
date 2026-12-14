@@ -57,9 +57,9 @@ begin
   insert into public.watch_private values (w, 'PP-5196-xxxx-0141', 24500, now());
   insert into public.signals (watch_id, status) values (w, 'keep');
   insert into public.valuations (watch_id, estimated_value, valued_on, note) values
-    (w, 23800, '2023-12-01', 'Steady demand for white-gold Calatrava.'),
-    (w, 25200, '2024-12-01', 'Up on strong auction results.'),
-    (w, 26900, '2025-12-01', 'Full set adds a premium.');
+    (w, 23800, '2024-12-01', 'Steady demand for white-gold Calatrava.'),
+    (w, 25200, '2025-12-01', 'Up on strong auction results.'),
+    (w, 26900, '2026-12-01', 'Full set adds a premium.');
 
   insert into public.watches (client_id, brand, model, reference, year, purchase_date, condition)
     values (eleanor, 'A. Lange & Söhne', 'Saxonia Thin', '211.026', 2020, '2021-06-18', 'Unworn, stickers removed')
@@ -67,8 +67,8 @@ begin
   insert into public.watch_private values (w, 'ALS-211-xxxx-7730', 17200, now());
   insert into public.signals (watch_id, status) values (w, 'open_to_offers');
   insert into public.valuations (watch_id, estimated_value, valued_on, note) values
-    (w, 16100, '2024-06-01', null),
-    (w, 16800, '2025-10-15', 'Market for Lange dress pieces recovering.');
+    (w, 16100, '2025-06-01', null),
+    (w, 16800, '2026-10-15', 'Market for Lange dress pieces recovering.');
 
   insert into public.watches (client_id, brand, model, reference, year, purchase_date, condition)
     values (eleanor, 'Cartier', 'Tank Louis Cartier', 'WGTA0011', 2022, '2023-02-10', 'Very good')
@@ -76,7 +76,7 @@ begin
   insert into public.watch_private values (w, 'CA-WGTA-xxxx-2219', 11900, now());
   insert into public.signals (watch_id, status) values (w, 'keep');
   insert into public.valuations (watch_id, estimated_value, valued_on, note) values
-    (w, 12400, '2025-11-20', 'Gold Tanks remain in demand.');
+    (w, 12400, '2026-11-20', 'Gold Tanks remain in demand.');
 
   insert into public.wishlist_items (client_id, brand, model, reference, notes, target_budget, priority, queue_position) values
     (eleanor, 'F.P. Journe', 'Chronomètre Bleu', 'CB', 'Tantalum case, 39 mm. Would wait for the right one.', 70000, 1, 1),
@@ -99,8 +99,8 @@ begin
   insert into public.watch_private values (w, 'RX-1266-xxxx-5521', 13500, now());
   insert into public.signals (watch_id, status) values (w, 'would_trade');
   insert into public.valuations (watch_id, estimated_value, valued_on, note) values
-    (w, 13900, '2024-03-01', null),
-    (w, 13200, '2025-09-01', 'Secondary prices for modern Subs have softened.');
+    (w, 13900, '2025-03-01', null),
+    (w, 13200, '2026-09-01', 'Secondary prices for modern Subs have softened.');
 
   insert into public.watches (client_id, brand, model, reference, year, purchase_date, condition)
     values (marcus, 'Omega', 'Speedmaster Professional', '310.30.42.50.01.002', 2023, '2023-07-01', 'Excellent')
@@ -108,7 +108,7 @@ begin
   insert into public.watch_private values (w, 'OM-3103-xxxx-9908', 7100, now());
   insert into public.signals (watch_id, status) values (w, 'keep');
   insert into public.valuations (watch_id, estimated_value, valued_on, note) values
-    (w, 6400, '2025-09-01', 'Sapphire sandwich, full set.');
+    (w, 6400, '2026-09-01', 'Sapphire sandwich, full set.');
 
   insert into public.watches (client_id, brand, model, reference, year, purchase_date, condition)
     values (marcus, 'Tudor', 'Black Bay 58', 'M79030N', 2020, '2022-11-30', 'Very good')
@@ -116,7 +116,7 @@ begin
   insert into public.watch_private values (w, 'TU-7903-xxxx-1184', 3600, now());
   insert into public.signals (watch_id, status) values (w, 'open_to_offers');
   insert into public.valuations (watch_id, estimated_value, valued_on, note) values
-    (w, 3300, '2025-09-01', null);
+    (w, 3300, '2026-09-01', null);
 
   insert into public.wishlist_items (client_id, brand, model, reference, notes, target_budget, priority, queue_position) values
     (marcus, 'Rolex', 'Cosmograph Daytona', '126500LN', 'White dial. Open to trading the Submariner toward it.', 32000, 1, 2),

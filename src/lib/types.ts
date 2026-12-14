@@ -33,6 +33,11 @@ export interface WatchFile {
   kind: FileKind;
   label: string;
   storage_path: string;
+  uploaded_by: string | null;
+  /** Andy's crop: centre in % (50/50 = middle) and zoom (1 = as framed). Older rows may lack them. */
+  focus_x?: number | null;
+  focus_y?: number | null;
+  zoom?: number | null;
 }
 
 export interface Watch {
@@ -44,12 +49,50 @@ export interface Watch {
   year: number | null;
   purchase_date: string | null;
   condition: string | null;
+  includes: string | null;
+  specs: string | null;
+  added_by_client: boolean;
+}
+
+/** Bureau Twelve Intelligence estimate (retail side; clients can read their own). */
+export interface MarketEstimate {
+  id: string;
+  retail_estimate: number | null;
+  retail_low: number | null;
+  retail_high: number | null;
+  summary: string | null;
+  sources: { title: string; url: string }[];
+  liquidity: "liquid" | "steady" | "slow" | null;
+  time_to_sell: string | null;
+  created_at: string;
+}
+
+export const LIQUIDITY_LABEL = { liquid: "Liquid", steady: "Steady", slow: "Slow" } as const;
+
+/** Admin-only trade figures for an estimate. */
+export interface TradeEstimate {
+  estimate_id: string;
+  trade_estimate: number | null;
+  trade_low: number | null;
+  trade_high: number | null;
+  trade_note: string | null;
+}
+
+export interface CashOffer {
+  amount: number;
+  note: string | null;
+  show_to_client: boolean;
+  expires_on: string | null;
+  updated_at: string;
 }
 
 export interface WatchWithDetails extends Watch {
   valuations: Valuation[];
   watch_files: WatchFile[];
   signals: { status: Signal } | null;
+  market_estimates: MarketEstimate[];
+  cash_offers: CashOffer | null;
+  watch_notes: { note: string } | null;
 }
 
 export const TIER_LABEL: Record<Tier, string> = {
@@ -74,6 +117,7 @@ export interface WishlistItem {
   target_budget: number | null;
   priority: 1 | 2 | 3;
   queue_position: number | null;
+  photo_path: string | null;
   created_at: string;
 }
 
