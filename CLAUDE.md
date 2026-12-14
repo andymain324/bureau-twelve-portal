@@ -205,6 +205,7 @@ Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). D
   `main` gets Phase 1 only after Andy signs off (two-client security test).
 - Dec 14 2026: design polish pass + Intelligence merged to `main` (PR #2, Andy's "Put it live"), live at clients.bureautwelve.com.
   `phase-1` continues as the working branch (main merged back in); merges to `main` always need Andy's go-ahead.
+- Dec 14 2026 (evening): onboarding, tiers, emails, archive/delete merged to `main` (PR #3, Andy's "Put it live"); Vercel production success.
 
 ## Setting up Supabase (for Andy)
 1. Run `supabase/migrations/*.sql` in order in the Supabase SQL editor, then `supabase/seed.sql`, then `supabase/tests/rls_check.sql`.
