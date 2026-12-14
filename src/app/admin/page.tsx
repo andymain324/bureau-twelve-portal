@@ -5,7 +5,12 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { TIER_LABEL, twelveNumber, type Profile, type WatchWithDetails } from "@/lib/types";
 
-export default async function AdminClientsPage() {
+export default async function AdminClientsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const deleted = (await searchParams).deleted;
   const supabase = await createClient();
   const [{ data: clientRows }, { data: watchRows }, { data: reqRows }, { data: recRows }] = await Promise.all([
     supabase.from("profiles").select("*").eq("role", "client").order("full_name"),
@@ -13,7 +18,9 @@ export default async function AdminClientsPage() {
     supabase.from("contact_requests").select("client_id, status").neq("status", "closed"),
     supabase.from("recommendations").select("client_id, response"),
   ]);
-  const clients = (clientRows ?? []) as Profile[];
+  const everyone = (clientRows ?? []) as Profile[];
+  const clients = everyone.filter((c) => !c.archived_at);
+  const archived = everyone.filter((c) => c.archived_at);
   const watches = (watchRows ?? []) as unknown as (Pick<WatchWithDetails, "id" | "client_id" | "valuations" | "market_estimates">)[];
   const openReqs = reqRows ?? [];
   const recs = recRows ?? [];
@@ -54,8 +61,12 @@ export default async function AdminClientsPage() {
         </div>
       </section>
 
+      {deleted && (
+        <p className="mb-8 border-l-2 border-brass-400 bg-cream-50 px-5 py-3 text-sm text-ink">The client and all of their records have been deleted.</p>
+      )}
+
       <div className="mb-10">
-        <AddClientForm taken={clients.filter((c) => c.tier === "the_twelve" && c.member_number != null).map((c) => c.member_number as number)} />
+        <AddClientForm taken={everyone.filter((c) => c.tier === "the_twelve" && c.member_number != null).map((c) => c.member_number as number)} />
       </div>
 
       {clients.length === 0 ? (
@@ -95,6 +106,22 @@ export default async function AdminClientsPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {archived.length > 0 && (
+        <section className="mt-12">
+          <div className="eyebrow mb-4">Archived clients · {archived.length}</div>
+          <ul className="divide-y divide-brass-500/20 border hairline bg-cream-50">
+            {archived.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-3 px-6 py-4">
+                <Link href={`/admin/clients/${c.id}`} className="font-serif text-lg text-ink-soft hover:text-brass-600">
+                  {c.full_name || c.email}
+                </Link>
+                <span className="text-xs text-ink-soft">Archived {formatDate(c.archived_at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

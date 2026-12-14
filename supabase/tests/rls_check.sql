@@ -76,6 +76,8 @@ begin
     insert into results values (who || ': cannot make self admin', ok);
     ok := false; begin update public.profiles set tier = 'the_twelve', member_number = 1 where id = me; exception when others then ok := true; end;
     insert into results values (who || ': cannot change own tier', ok);
+    ok := false; begin update public.profiles set archived_at = now() where id = me; exception when others then ok := true; end;
+    insert into results values (who || ': cannot archive or un-archive own account', ok);
     ok := false; begin update public.watches set brand = 'X' where id = my_watch; get diagnostics n = row_count; ok := n = 0; exception when others then ok := true; end;
     insert into results values (who || ': cannot edit own watch details', ok);
     ok := false; begin update public.recommendations set why_note = 'x' where client_id = me; exception when others then ok := true; end;

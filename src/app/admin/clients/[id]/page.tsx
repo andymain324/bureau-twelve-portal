@@ -7,6 +7,7 @@ import { PhotoCropper } from "@/components/admin/PhotoCropper";
 import { WishPhoto } from "@/components/WishPhoto";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { TierFields } from "@/components/admin/TierFields";
+import { ClientAccessControls } from "@/components/admin/ClientAccessControls";
 import { AdminIntelligence } from "@/components/Intelligence";
 import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
@@ -134,6 +135,11 @@ export default async function AdminClientPage({
                 : "The profile couldn\u2019t be saved. Please try again."}
           </p>
         )}
+        {c.archived_at && (
+          <p className="mt-4 border-l-2 border-ink-soft/50 bg-cream-50 px-5 py-3 text-sm text-ink">
+            Archived on {formatDate(c.archived_at)}. {firstName || "This client"} can&rsquo;t sign in. Restore access at the bottom of this page.
+          </p>
+        )}
         {invited && (
           <p className="mt-4 border-l-2 border-brass-400 bg-cream-50 px-5 py-3 text-sm text-ink">
             {invited === "partial"
@@ -150,9 +156,11 @@ export default async function AdminClientPage({
             </div>
             <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
-            <div className="mt-4">
+            {!c.archived_at && (
+              <div className="mt-4">
               <ActionButton action={A.resendInvite.bind(null, id)} label="Resend invitation" busyLabel="Sending…" doneLabel="Invitation sent again." />
-            </div>
+              </div>
+            )}
           </div>
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
@@ -455,6 +463,16 @@ export default async function AdminClientPage({
             )}
           </div>
         </div>
+      </Panel>
+
+      <Panel title="Account access">
+        <ClientAccessControls
+          name={c.full_name || c.email}
+          archivedOn={c.archived_at ? formatDate(c.archived_at) : null}
+          archive={A.archiveClient.bind(null, id)}
+          restore={A.restoreClient.bind(null, id)}
+          remove={A.deleteClient.bind(null, id)}
+        />
       </Panel>
     </div>
   );

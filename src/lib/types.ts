@@ -17,6 +17,7 @@ export interface Profile {
   tier: Tier;
   member_number: number | null;
   member_since: string;
+  archived_at: string | null;
 }
 
 export interface Valuation {

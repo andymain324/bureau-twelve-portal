@@ -72,7 +72,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (132 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (134 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
@@ -134,6 +134,13 @@ Phase 1 (current) — build one screen at a time, stop after each for Andy's rev
    user `resend`, sender `no-reply@bureautwelve.com` "Bureau Twelve". Resend domain Verified; test invite worked
    (Dec 14). Branded email templates in `supabase/email-templates/` (invite, reset-password; logo from
    clients.bureautwelve.com/brand/logo-light.png), pasted by Andy into Supabase Auth → Emails → Templates.
+   **Archive / delete clients (Dec 14 2026, Andy; migration `20261214000800_client_archive.sql`):** "Account access"
+   panel at the bottom of `/admin/clients/[id]` (`ClientAccessControls`). Archive = `profiles.archived_at` set + login
+   banned (edge function `manage-client`, same admin check as invite-client); records kept, estimates not refreshed
+   (`estimate_queue` skips archived), `requireClient` sends an archived session to `/login?inactive=1`. Restore lifts both.
+   Delete only for archived clients, after typing the client's full name: removes their Storage files in all 3 buckets,
+   then the auth user (every table cascades). Archived clients are listed separately under the admin table; an
+   archived Twelve client still holds their number until Andy changes their tier.
 Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (Andy, on the Vercel preview, both fictional logins + admin).
 
 ### Later phases (Andy's plan, Dec 11 2026; all 10 "edge ideas" approved). Build only when Andy says go.
@@ -185,7 +192,7 @@ Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). D
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers. Seed applied. Privacy test 132/132 on the live project (Dec 14, after photo_crop).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive. Seed applied. Privacy test 132/132 on the live project (Dec 14, after photo_crop).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 

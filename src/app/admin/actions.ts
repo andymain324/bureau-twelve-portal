@@ -132,6 +132,45 @@ export async function resendInvite(clientId: string): Promise<Result> {
   return { error: r.error };
 }
 
+// ---------- Archive / delete a client ----------
+async function manageClient(action: "archive" | "restore" | "delete", clientId: string): Promise<Result> {
+  const supabase = await db();
+  const { error } = await supabase.functions.invoke("manage-client", { body: { action, client_id: clientId } });
+  if (error) {
+    let message = "That didn’t work. Please try again.";
+    try {
+      const body = await (error as { context?: Response }).context?.json();
+      if (body?.error) message = body.error;
+    } catch {}
+    return { error: message };
+  }
+  return { error: null };
+}
+
+export async function archiveClient(clientId: string): Promise<Result> {
+  const r = await manageClient("archive", clientId);
+  if (!r.error) revalidatePath("/admin", "layout");
+  return r;
+}
+
+export async function restoreClient(clientId: string): Promise<Result> {
+  const r = await manageClient("restore", clientId);
+  if (!r.error) revalidatePath("/admin", "layout");
+  return r;
+}
+
+export async function deleteClient(clientId: string, typedName: string): Promise<Result> {
+  const supabase = await db();
+  const { data } = await supabase.from("profiles").select("full_name, email, role, archived_at").eq("id", clientId).single();
+  if (!data || data.role !== "client") return { error: "Client not found." };
+  if (!data.archived_at) return { error: "Archive this client first, then delete." };
+  if (typedName.trim().toLowerCase() !== (data.full_name || data.email || "").trim().toLowerCase())
+    return { error: "The name doesn’t match. Type it exactly as shown." };
+  const r = await manageClient("delete", clientId);
+  if (r.error) return r;
+  redirect("/admin?deleted=1");
+}
+
 // ---------- Watches ----------
 function watchFields(f: FormData) {
   return {

@@ -17,6 +17,8 @@ export async function requireClient() {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
   if (profile.role === "admin") redirect("/admin");
+  // Archived by Andy: their login is also blocked, this covers a session that was already open.
+  if (profile.archived_at) redirect("/login?inactive=1");
   return profile;
 }
 
