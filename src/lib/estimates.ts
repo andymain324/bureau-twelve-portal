@@ -16,7 +16,16 @@ export const estimatesConfigured = () => aiConfigured() && secret().length >= 32
 /** Names (never values) of the settings still missing, for Andy's admin screen. */
 function missingSetup() {
   const missing: string[] = [];
-  if (!aiConfigured()) missing.push("ANTHROPIC_API_KEY");
+  if (!aiConfigured()) {
+    // Names only (never values): reveals a stray space or a near-miss name.
+    const similar = Object.keys(process.env).filter((k) => /anthropic|api_?key/i.test(k));
+    const hasEmpty = process.env.ANTHROPIC_API_KEY !== undefined;
+    missing.push(
+      "ANTHROPIC_API_KEY" +
+        (hasEmpty ? " (it exists but is empty)" : "") +
+        (similar.length ? ` [similar names this deployment sees: ${similar.map((k) => JSON.stringify(k)).join(", ")}]` : " [no similar names found]"),
+    );
+  }
   if (!secret()) missing.push("CRON_SECRET");
   else if (secret().length < 32) missing.push("CRON_SECRET (looks too short; copy the whole value)");
   return missing.join(" and ");
