@@ -141,6 +141,8 @@ Phase 1 (current) — build one screen at a time, stop after each for Andy's rev
    Delete only for archived clients, after typing the client's full name: removes their Storage files in all 3 buckets,
    then the auth user (every table cascades). Archived clients are listed separately under the admin table; an
    archived Twelve client still holds their number until Andy changes their tier.
+   Note: `service_role` has NO table grants on public tables in the live project (Andy left "Grant API access" off),
+   so edge functions must read/write tables as the calling admin (`asCaller`); the secret key is only for auth admin + Storage.
 Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (Andy, on the Vercel preview, both fictional logins + admin).
 
 ### Later phases (Andy's plan, Dec 11 2026; all 10 "edge ideas" approved). Build only when Andy says go.

@@ -49,7 +49,9 @@ Deno.serve(async (req) => {
   if (!["archive", "restore", "delete"].includes(action) || !UUID.test(clientId)) return json({ error: "Bad request" }, 400);
 
   const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: target } = await admin.from("profiles").select("id, role, archived_at").eq("id", clientId).single();
+  // Profile reads/writes go through Andy's own login (admin rules apply); the secret key is used
+  // only for the login itself and Storage. service_role has no table access in this project.
+  const { data: target } = await asCaller.from("profiles").select("id, role, archived_at").eq("id", clientId).single();
   if (!target) return json({ error: "Client not found." }, 404);
   if (target.role !== "client") return json({ error: "Only client accounts can be archived or deleted." }, 400);
 
@@ -58,7 +60,7 @@ Deno.serve(async (req) => {
       ban_duration: action === "archive" ? "876000h" : "none",
     });
     if (banErr) return json({ error: "Could not update the login: " + banErr.message }, 400);
-    const { error } = await admin
+    const { error } = await asCaller
       .from("profiles")
       .update({ archived_at: action === "archive" ? new Date().toISOString() : null })
       .eq("id", clientId);
