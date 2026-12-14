@@ -118,6 +118,7 @@ Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (And
   new client watches are estimated right after adding; admin has "Refresh now"/"Refresh all estimates".
   (3) `cash_offers` (one per watch): Andy's manual offer, visible to the client only when "show" is ticked.
   Card value = Andy's valuation if any, else the AI retail estimate, always labelled + dated + "may contain errors".
+  Verified working on the preview Dec 14 2026 (estimate + lookup). Andy: UI needs a polish pass across the board.
   Cost estimate: roughly $0.15–0.30 per valuation, 5–10¢ per lookup. Env vars: `ANTHROPIC_API_KEY`, `CRON_SECRET`.
 - Why Claude Code over Lovable (Andy's call): ownership of code in his GitHub, higher design ceiling, same Supabase.
   Trade-off: Andy owns Supabase + Vercel accounts; Claude explains every step.
