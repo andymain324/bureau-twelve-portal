@@ -109,9 +109,9 @@ Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (And
 - **Phase 7 — Polish.** Branding, custom domain on Vercel, email notifications (recommendation added, first-look live,
   statement ready, event invite). Portal shows member number and member-since (physical numbered card is offline ops).
 - **Idea under discussion (Andy, Dec 14 2026; not approved to build yet):** (1) reference-number lookup that
-  auto-fills brand/model/specs (candidate source: WatchBase Data Feed); (2) automatic AI/market value estimates per
+  auto-fills brand/model/specs (decided: AI lookup via Claude, not WatchBase; client confirms before save); (2) automatic AI/market value estimates per
   watch, clearly labelled as automated and possibly wrong: retail market estimate + trade/dealer estimate, refreshed
-  on a schedule (candidate source: WatchCharts API + Claude), plus a manual Andy cash offer field. Open questions: which
+  on a schedule (candidate source: WatchCharts API + Claude), plus a manual Andy cash offer field. Andy sees "AI-powered" as a selling point. Needs an Anthropic API key (Andy to create). Open questions: which
   values clients see; data-source cost.
 - Why Claude Code over Lovable (Andy's call): ownership of code in his GitHub, higher design ceiling, same Supabase.
   Trade-off: Andy owns Supabase + Vercel accounts; Claude explains every step.
