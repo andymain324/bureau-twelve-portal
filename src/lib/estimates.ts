@@ -10,8 +10,17 @@ import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 /** Days before an estimate is considered stale and refreshed by the schedule. */
 export const REFRESH_DAYS = Number(process.env.ESTIMATE_REFRESH_DAYS) || 30;
 
-const secret = () => process.env.CRON_SECRET ?? "";
+const secret = () => (process.env.CRON_SECRET ?? "").trim();
 export const estimatesConfigured = () => aiConfigured() && secret().length >= 32;
+
+/** Names (never values) of the settings still missing, for Andy's admin screen. */
+function missingSetup() {
+  const missing: string[] = [];
+  if (!aiConfigured()) missing.push("ANTHROPIC_API_KEY");
+  if (!secret()) missing.push("CRON_SECRET");
+  else if (secret().length < 32) missing.push("CRON_SECRET (looks too short; copy the whole value)");
+  return missing.join(" and ");
+}
 
 function serverDb() {
   return createPlainClient(supabaseUrl(), supabaseKey(), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -21,7 +30,8 @@ type QueueRow = WatchForEstimate & { watch_id: string };
 
 /** Estimate one watch now and save it. Callers must check the person may act on this watch first. */
 export async function refreshEstimate(watchId: string): Promise<{ error: string | null }> {
-  if (!estimatesConfigured()) return { error: "Bureau Twelve Intelligence is not switched on yet." };
+  if (!estimatesConfigured())
+    return { error: `Bureau Twelve Intelligence is not switched on yet. Missing in Vercel for this deployment: ${missingSetup()}.` };
   const db = serverDb();
   const { data, error } = await db.rpc("estimate_watch", { p_secret: secret(), p_watch_id: watchId });
   const w = (data as QueueRow[] | null)?.[0];
