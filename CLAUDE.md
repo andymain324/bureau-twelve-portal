@@ -43,7 +43,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   - **No truncated text** (wrap instead), **no "—" placeholders** (say "Estimate to come" etc., or hide the field).
   - Forms: hairline inputs, tracked labels, custom radios/selects; no default browser controls; placeholders must fit.
   - Work in small steps; show Andy each screen (screenshots in /mnt/project-files/polish/).
-- **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Client Portal"). A more exclusive
+- **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Private Client Suite", Andy Dec 14; the portal is called the Private Client Suite in all client-facing text). A more exclusive
   "private client" layer for The Twelve is a future idea Andy is still shaping; don't build it until Andy defines it.
 
 ## Stack
@@ -112,7 +112,20 @@ Phase 1 (current) — build one screen at a time, stop after each for Andy's rev
    private notes, watches (incl. serial/purchase price), valuations, photo/document uploads, wishlist (incl. queue
    position), recommendations (with photo), request status; `/admin/requests` all requests. ✅ built
    Uploads go browser → Supabase Storage directly (avoids server body limits), then a server action records the row.
-   New client logins are created by Andy in Supabase (Authentication → Users → Add user); in-app invites come later.
+   **Client onboarding (Dec 14 2026):** Andy uses "+ Add client" on `/admin` (`AddClientForm` → `inviteClient`
+   server action → Supabase Edge Function `invite-client`, source in `supabase/functions/invite-client/`, deployed
+   with verify_jwt off because it checks the caller itself: signed in AND `profiles.role = 'admin'`, else 401/403).
+   Only that function holds the secret key (built-in Edge Function env); the Next app still never does. It calls
+   `auth.admin.inviteUserByEmail` with redirect `<site>/auth/welcome`; the action then fills tier/number/since/phone.
+   "Resend invitation" on the client page re-invites (works until they accept). `/auth/welcome` (`SetPassword`)
+   reads the email link (hash tokens, token_hash or code), then the client chooses a password (min 10). Login page
+   has "Forgot password?" → `/auth/forgot` (implicit-flow reset email, same welcome page; generic reply, no
+   account probing). Signed-in "Account" page (`/account`, `/admin/account`, via the name in the header):
+   change password (needs current password). Not testable from the cloud sandbox (supabase.co blocked); the
+   local fake (`/tmp/devtools/fakerest.mjs`) stands in for the function.
+   **Needs (Andy, Supabase dashboard):** Auth → URL Configuration: Site URL `https://clients.bureautwelve.com`,
+   Redirect URLs `https://clients.bureautwelve.com/**` and the phase-1 preview URL `/**`. Custom SMTP (Resend)
+   before real clients: the built-in sender only emails the Supabase team's own addresses, ~2/hour.
 Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (Andy, on the Vercel preview, both fictional logins + admin).
 
 ### Later phases (Andy's plan, Dec 11 2026; all 10 "edge ideas" approved). Build only when Andy says go.
@@ -180,7 +193,8 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 1. Run `supabase/migrations/*.sql` in order in the Supabase SQL editor, then `supabase/seed.sql`, then `supabase/tests/rls_check.sql`.
 2. Create Andy's own login in Authentication > Users, then promote it:
    `update public.profiles set role = 'admin', full_name = 'Andy' where email = '<andy's email>';`
-3. Turn off public sign-ups (Authentication > Sign In / Providers > "Allow new users to sign up" off). Clients are added by Andy.
+3. Set Auth → URL Configuration (Site URL + redirect URLs, see Client onboarding above).
+4. Turn off public sign-ups (Authentication > Sign In / Providers > "Allow new users to sign up" off). Clients are added by Andy.
 
 ## Conventions
 - Server Components fetch with `createClient()` from `src/lib/supabase/server.ts` (acts as the logged-in user, RLS applies).

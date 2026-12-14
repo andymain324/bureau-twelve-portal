@@ -73,8 +73,15 @@ export const maxDuration = 300;
 
 const defaultExpiry = () => new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
 
-export default async function AdminClientPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminClientPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const { id } = await params;
+  const invited = (await searchParams).invited;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
 
@@ -113,14 +120,25 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
     <div className="space-y-10">
       <div>
         <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">← All clients</Link>
+        {invited && (
+          <p className="mt-4 border-l-2 border-brass-400 bg-cream-50 px-5 py-3 text-sm text-ink">
+            {invited === "partial"
+              ? `Invitation sent to ${c.email}. Some details could not be saved (for example, The Twelve may be full); please check them below.`
+              : `Invitation sent to ${c.email}. They’ll choose their own password from the email.`}
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
           <div>
             <div className="eyebrow">
               {TIER_LABEL[c.tier]}
-              {c.member_number != null && <> · No. {String(c.member_number).padStart(3, "0")}</>} · since {formatDate(c.member_since)}
+              {c.member_number != null && <> · No. {String(c.member_number).padStart(3, "0")}</>}
+              {c.member_since && <> · since {formatDate(c.member_since)}</>}
             </div>
             <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
+            <div className="mt-4">
+              <ActionButton action={A.resendInvite.bind(null, id)} label="Resend invitation" busyLabel="Sending…" doneLabel="Invitation sent again." />
+            </div>
           </div>
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
@@ -386,8 +404,8 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                   <option value="the_twelve">The Twelve</option>
                 </select>
               </label>
-              <Field label="Member number" name="member_number" type="number" defaultValue={c.member_number} />
-              <Field label="Member since" name="member_since" type="date" defaultValue={c.member_since} />
+              <Field label="Client number" name="member_number" type="number" defaultValue={c.member_number} />
+              <Field label="Client since" name="member_since" type="date" defaultValue={c.member_since} />
             </div>
             <TextArea label="Preferences (client can see)" name="preferences" defaultValue={c.preferences} rows={3} />
             <TextArea label="Private notes (only you see these)" name="private_notes" defaultValue={noteRow?.notes} rows={3} />

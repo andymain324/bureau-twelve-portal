@@ -12,8 +12,8 @@ const baskerville = Libre_Baskerville({
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Bureau Twelve Timepieces",
-  description: "Private client portal",
+  title: "Bureau Twelve · Private Client Suite",
+  description: "Private Client Suite",
   robots: { index: false, follow: false },
 };
 

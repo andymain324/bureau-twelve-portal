@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AddClientForm } from "@/components/admin/AddClientForm";
 import { collectionTotal } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -53,9 +54,13 @@ export default async function AdminClientsPage() {
         </div>
       </section>
 
+      <div className="mb-10">
+        <AddClientForm />
+      </div>
+
       {clients.length === 0 ? (
         <p className="border hairline bg-cream-50 p-10 font-serif text-lg italic text-ink-soft">
-          No clients yet. Add a client&rsquo;s login in Supabase (Authentication → Users → Add user) and they will appear here.
+          No clients yet. Use “Add client” above to send your first invitation.
         </p>
       ) : (
         <div className="overflow-x-auto border hairline bg-cream-50">

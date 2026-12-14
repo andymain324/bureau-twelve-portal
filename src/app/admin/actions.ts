@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -57,6 +59,70 @@ export async function updateClientProfile(clientId: string, f: FormData): Promis
     .eq("id", clientId);
   await supabase.from("client_notes").upsert({ client_id: clientId, notes: text(f, "private_notes", 5000) ?? "" });
   refresh(clientId);
+}
+
+// ---------- Inviting clients ----------
+/** Where the invitation link should land: this site's own "choose your password" page. */
+async function welcomeUrl() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "clients.bureautwelve.com";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}/auth/welcome`;
+}
+
+/** Sends the invitation through the admin-only `invite-client` function (which holds Supabase's secret key). */
+async function sendInvite(email: string, fullName: string): Promise<{ id: string | null; error: string | null }> {
+  const supabase = await db();
+  const { data, error } = await supabase.functions.invoke("invite-client", {
+    body: { email, full_name: fullName, redirect_to: await welcomeUrl() },
+  });
+  if (error) {
+    let message = "The invitation could not be sent. Please try again.";
+    try {
+      const body = await (error as { context?: Response }).context?.json();
+      if (body?.error) message = body.error;
+    } catch {}
+    return { id: null, error: message };
+  }
+  return { id: (data as { id?: string })?.id ?? null, error: null };
+}
+
+export type InviteState = { error: string | null };
+
+export async function inviteClient(_prev: InviteState, f: FormData): Promise<InviteState> {
+  const supabase = await db();
+  const email = (text(f, "email", 254) ?? "").toLowerCase();
+  const fullName = text(f, "full_name", 120) ?? "";
+  if (!fullName) return { error: "Please enter the client’s name." };
+  if (!email) return { error: "Please enter the client’s email." };
+  const tier = String(f.get("tier"));
+  const r = await sendInvite(email, fullName);
+  if (r.error || !r.id) return { error: r.error ?? "The invitation could not be sent." };
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      full_name: fullName,
+      phone: text(f, "phone", 40),
+      tier: ["client", "collector", "the_twelve"].includes(tier) ? tier : "client",
+      member_number: int(f, "member_number"),
+      member_since: date(f, "member_since") ?? undefined,
+    })
+    .eq("id", r.id);
+  revalidatePath("/admin");
+  if (error) {
+    // The invitation went out; only the extra details failed (e.g. The Twelve is full). Andy can fix them on the client page.
+    redirect(`/admin/clients/${r.id}?invited=partial`);
+  }
+  redirect(`/admin/clients/${r.id}?invited=1`);
+}
+
+/** Sends the invitation email again to a client who has not chosen a password yet. */
+export async function resendInvite(clientId: string): Promise<Result> {
+  const supabase = await db();
+  const { data } = await supabase.from("profiles").select("email, full_name, role").eq("id", clientId).single();
+  if (!data || data.role !== "client") return { error: "Client not found." };
+  const r = await sendInvite(data.email, data.full_name);
+  return { error: r.error };
 }
 
 // ---------- Watches ----------
