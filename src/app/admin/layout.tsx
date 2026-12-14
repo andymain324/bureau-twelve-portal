@@ -8,6 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <SiteHeader
         wide
         home="/admin"
+        account="/admin/account"
         name={`${me.full_name || "Andy"} · Admin`}
         nav={[
           { href: "/admin", label: "Clients", ready: true },

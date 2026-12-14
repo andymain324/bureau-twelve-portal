@@ -8,6 +8,7 @@ import {
   CONTACT_STATUS_LABEL,
   CONTACT_TYPE_LABEL,
   TIER_LABEL,
+  twelveNumber,
   type ContactRequest,
   type Recommendation,
   type WatchWithDetails,
@@ -64,13 +65,13 @@ export default async function HomePage() {
         </div>
         <dl className="grid grid-cols-3 gap-6 border-t hairline pt-5 text-sm md:border-t-0 md:border-l md:pl-8 md:pt-0">
           <div>
-            <dt className="eyebrow">Tier</dt>
+            <dt className="eyebrow">Client tier</dt>
             <dd className="mt-1.5 font-serif text-lg text-ink">{TIER_LABEL[profile.tier]}</dd>
           </div>
-          {profile.member_number != null && (
+          {profile.tier === "the_twelve" && profile.member_number != null && (
             <div>
-              <dt className="eyebrow">Client no.</dt>
-              <dd className="mt-1.5 font-serif text-lg text-ink">{String(profile.member_number).padStart(3, "0")}</dd>
+              <dt className="eyebrow">Of the Twelve</dt>
+              <dd className="mt-1.5 font-serif text-lg text-ink">{twelveNumber(profile.member_number)}</dd>
             </div>
           )}
           {profile.member_since && (

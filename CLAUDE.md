@@ -43,7 +43,8 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   - **No truncated text** (wrap instead), **no "—" placeholders** (say "Estimate to come" etc., or hide the field).
   - Forms: hairline inputs, tracked labels, custom radios/selects; no default browser controls; placeholders must fit.
   - Work in small steps; show Andy each screen (screenshots in /mnt/project-files/polish/).
-- **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Client Portal"). A more exclusive
+- **No em dashes (—) in client-facing copy** (Andy, Dec 14: reads as AI-written). Use colons, commas or full stops.
+- **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Private Client Suite", Andy Dec 14; the portal is called the Private Client Suite in all client-facing text). A more exclusive
   "private client" layer for The Twelve is a future idea Andy is still shaping; don't build it until Andy defines it.
 
 ## Stack
@@ -71,13 +72,17 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (132 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (134 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
 Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
-- `profiles` (id = auth user) — full_name, email, phone, preferences, role, tier (client/collector/the_twelve),
-  member_number, member_since. `client_notes` — admin-only notes.
+- `profiles` (id = auth user) — full_name, email, phone, preferences, role, tier, member_number, member_since.
+  **Tiers (Andy, Dec 14 2026, migration `20261214000700_tiers_twelve_numbers.sql`):** shown as "Client tier":
+  **Private Client** (stored `client`) and **The Twelve**; `collector` kept in the type but unused (maybe an in-between
+  tier later). Only The Twelve carry a number, 1–12 (check constraint `profiles_number_twelve_only`; shown "No. 7" via
+  `twelveNumber()`); Private Clients never see a number, so nobody can infer how many clients there are.
+  Admin `TierFields` shows the number picker (free numbers only) only for The Twelve. `client_notes` — admin-only notes.
 - `watches` — client_id, brand, model, reference, year, purchase_date, condition, includes, added_by_client. `watch_private` — serial, purchase_price (admin-only).
   Condition uses Andy's dropdown (New / Unworn, Excellent, Very Good, Good, Fair, Poor; older free text kept);
   `includes` is one of Complete Original Set / Box & Papers / Papers Only / Box Only / Naked / Watch Only (DB check).
@@ -112,7 +117,32 @@ Phase 1 (current) — build one screen at a time, stop after each for Andy's rev
    private notes, watches (incl. serial/purchase price), valuations, photo/document uploads, wishlist (incl. queue
    position), recommendations (with photo), request status; `/admin/requests` all requests. ✅ built
    Uploads go browser → Supabase Storage directly (avoids server body limits), then a server action records the row.
-   New client logins are created by Andy in Supabase (Authentication → Users → Add user); in-app invites come later.
+   **Client onboarding (Dec 14 2026):** Andy uses "+ Add client" on `/admin` (`AddClientForm` → `inviteClient`
+   server action → Supabase Edge Function `invite-client`, source in `supabase/functions/invite-client/`, deployed
+   with verify_jwt off because it checks the caller itself: signed in AND `profiles.role = 'admin'`, else 401/403).
+   Only that function holds the secret key (built-in Edge Function env); the Next app still never does. It calls
+   `auth.admin.inviteUserByEmail` with redirect `<site>/auth/welcome`; the action then fills tier/number/since/phone.
+   "Resend invitation" on the client page re-invites (works until they accept). `/auth/welcome` (`SetPassword`)
+   reads the email link (hash tokens, token_hash or code), then the client chooses a password (min 10). Login page
+   has "Forgot password?" → `/auth/forgot` (implicit-flow reset email, same welcome page; generic reply, no
+   account probing). Signed-in "Account" page (`/account`, `/admin/account`, via the name in the header):
+   change password (needs current password). Not testable from the cloud sandbox (supabase.co blocked); the
+   local fake (`/tmp/devtools/fakerest.mjs`) stands in for the function.
+   Auth → URL Configuration set by Andy Dec 14 2026: Site URL `https://clients.bureautwelve.com`,
+   Redirect URLs `https://clients.bureautwelve.com/**` and the phase-1 preview URL `/**`. Custom SMTP (Dec 14 2026, Andy): Resend account
+   (Google login), domain bureautwelve.com added via GoDaddy auto-configure (us-east-1); Supabase SMTP = smtp.resend.com:465,
+   user `resend`, sender `no-reply@bureautwelve.com` "Bureau Twelve". Resend domain Verified; test invite worked
+   (Dec 14). Branded email templates in `supabase/email-templates/` (invite, reset-password; logo from
+   clients.bureautwelve.com/brand/logo-light.png), pasted by Andy into Supabase Auth → Emails → Templates.
+   **Archive / delete clients (Dec 14 2026, Andy; migration `20261214000800_client_archive.sql`):** "Account access"
+   panel at the bottom of `/admin/clients/[id]` (`ClientAccessControls`). Archive = `profiles.archived_at` set + login
+   banned (edge function `manage-client`, same admin check as invite-client); records kept, estimates not refreshed
+   (`estimate_queue` skips archived), `requireClient` sends an archived session to `/login?inactive=1`. Restore lifts both.
+   Delete only for archived clients, after typing the client's full name: removes their Storage files in all 3 buckets,
+   then the auth user (every table cascades). Archived clients are listed separately under the admin table; an
+   archived Twelve client still holds their number until Andy changes their tier.
+   Note: `service_role` has NO table grants on public tables in the live project (Andy left "Grant API access" off),
+   so edge functions must read/write tables as the calling admin (`asCaller`); the secret key is only for auth admin + Storage.
 Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (Andy, on the Vercel preview, both fictional logins + admin).
 
 ### Later phases (Andy's plan, Dec 11 2026; all 10 "edge ideas" approved). Build only when Andy says go.
@@ -158,13 +188,13 @@ Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (And
 
 ## Sample data
 `supabase/seed.sql` creates two fictional clients (password `Fictional-Client-2026`):
-Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete them before real clients are invited.
+Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). Delete them before real clients are invited.
 
 ## Live Supabase project
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop. Seed applied. Privacy test 132/132 on the live project (Dec 14, after photo_crop).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive. Seed applied. Privacy test 132/132 on the live project (Dec 14, after photo_crop).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 
@@ -173,12 +203,15 @@ Eleanor Ashby (The Twelve, No. 007) and Marcus Hale (Collector, No. 041). Delete
 - Env vars set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; Dec 14: `ANTHROPIC_API_KEY`, `CRON_SECRET` (Production + Preview).
 - Phase 1 work lives on branch `phase-1` → Vercel preview deployments (behind Vercel login) for Andy's testing.
   `main` gets Phase 1 only after Andy signs off (two-client security test).
+- Dec 14 2026: design polish pass + Intelligence merged to `main` (PR #2, Andy's "Put it live"), live at clients.bureautwelve.com.
+  `phase-1` continues as the working branch (main merged back in); merges to `main` always need Andy's go-ahead.
 
 ## Setting up Supabase (for Andy)
 1. Run `supabase/migrations/*.sql` in order in the Supabase SQL editor, then `supabase/seed.sql`, then `supabase/tests/rls_check.sql`.
 2. Create Andy's own login in Authentication > Users, then promote it:
    `update public.profiles set role = 'admin', full_name = 'Andy' where email = '<andy's email>';`
-3. Turn off public sign-ups (Authentication > Sign In / Providers > "Allow new users to sign up" off). Clients are added by Andy.
+3. Set Auth → URL Configuration (Site URL + redirect URLs, see Client onboarding above).
+4. Turn off public sign-ups (Authentication > Sign In / Providers > "Allow new users to sign up" off). Clients are added by Andy.
 
 ## Conventions
 - Server Components fetch with `createClient()` from `src/lib/supabase/server.ts` (acts as the logged-in user, RLS applies).

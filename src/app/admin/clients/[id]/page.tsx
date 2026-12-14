@@ -6,6 +6,8 @@ import { FileUploader } from "@/components/admin/FileUploader";
 import { PhotoCropper } from "@/components/admin/PhotoCropper";
 import { WishPhoto } from "@/components/WishPhoto";
 import { ActionButton } from "@/components/admin/ActionButton";
+import { TierFields } from "@/components/admin/TierFields";
+import { ClientAccessControls } from "@/components/admin/ClientAccessControls";
 import { AdminIntelligence } from "@/components/Intelligence";
 import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
@@ -20,6 +22,7 @@ import {
   PRIORITY_LABEL,
   SIGNAL_LABEL,
   TIER_LABEL,
+  twelveNumber,
   type ContactRequest,
   type Profile,
   type Recommendation,
@@ -73,8 +76,15 @@ export const maxDuration = 300;
 
 const defaultExpiry = () => new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
 
-export default async function AdminClientPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminClientPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const { id } = await params;
+  const invited = (await searchParams).invited;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
 
@@ -108,19 +118,49 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
   const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
   const firstName = c.full_name.split(" ")[0];
   const { total } = collectionTotal(watches);
+  const { data: twelveRows } = await supabase.from("profiles").select("member_number").eq("tier", "the_twelve").neq("id", id);
+  const twelveTaken = (twelveRows ?? []).map((r) => r.member_number as number).filter(Boolean);
+  const profileProblem = (await searchParams).profile;
 
   return (
     <div className="space-y-10">
       <div>
         <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">← All clients</Link>
+        {profileProblem && (
+          <p className="mt-4 border-l-2 border-red-800/60 bg-cream-50 px-5 py-3 text-sm text-ink">
+            {profileProblem === "twelve_full"
+              ? "The Twelve already has twelve members, so this client\u2019s tier wasn\u2019t changed."
+              : profileProblem === "number_taken"
+                ? "That number in The Twelve is already taken. Please choose another."
+                : "The profile couldn\u2019t be saved. Please try again."}
+          </p>
+        )}
+        {c.archived_at && (
+          <p className="mt-4 border-l-2 border-ink-soft/50 bg-cream-50 px-5 py-3 text-sm text-ink">
+            Archived on {formatDate(c.archived_at)}. {firstName || "This client"} can&rsquo;t sign in. Restore access at the bottom of this page.
+          </p>
+        )}
+        {invited && (
+          <p className="mt-4 border-l-2 border-brass-400 bg-cream-50 px-5 py-3 text-sm text-ink">
+            {invited === "partial"
+              ? `Invitation sent to ${c.email}. Some details could not be saved (for example, The Twelve may be full); please check them below.`
+              : `Invitation sent to ${c.email}. They’ll choose their own password from the email.`}
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
           <div>
             <div className="eyebrow">
               {TIER_LABEL[c.tier]}
-              {c.member_number != null && <> · No. {String(c.member_number).padStart(3, "0")}</>} · since {formatDate(c.member_since)}
+              {c.tier === "the_twelve" && c.member_number != null && <> · {twelveNumber(c.member_number)}</>}
+              {c.member_since && <> · since {formatDate(c.member_since)}</>}
             </div>
             <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
+            {!c.archived_at && (
+              <div className="mt-4">
+              <ActionButton action={A.resendInvite.bind(null, id)} label="Resend invitation" busyLabel="Sending…" doneLabel="Invitation sent again." />
+              </div>
+            )}
           </div>
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
@@ -378,16 +418,8 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Full name" name="full_name" defaultValue={c.full_name} />
               <Field label="Phone" name="phone" defaultValue={c.phone} />
-              <label className="block">
-                <span className="eyebrow">Tier</span>
-                <select name="tier" defaultValue={c.tier} className={adminInput}>
-                  <option value="client">Client</option>
-                  <option value="collector">Collector</option>
-                  <option value="the_twelve">The Twelve</option>
-                </select>
-              </label>
-              <Field label="Member number" name="member_number" type="number" defaultValue={c.member_number} />
-              <Field label="Member since" name="member_since" type="date" defaultValue={c.member_since} />
+              <TierFields tier={c.tier} number={c.member_number} taken={twelveTaken} />
+              <Field label="Client since" name="member_since" type="date" defaultValue={c.member_since} />
             </div>
             <TextArea label="Preferences (client can see)" name="preferences" defaultValue={c.preferences} rows={3} />
             <TextArea label="Private notes (only you see these)" name="private_notes" defaultValue={noteRow?.notes} rows={3} />
@@ -431,6 +463,16 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
             )}
           </div>
         </div>
+      </Panel>
+
+      <Panel title="Account access">
+        <ClientAccessControls
+          name={c.full_name || c.email}
+          archivedOn={c.archived_at ? formatDate(c.archived_at) : null}
+          archive={A.archiveClient.bind(null, id)}
+          restore={A.restoreClient.bind(null, id)}
+          remove={A.deleteClient.bind(null, id)}
+        />
       </Panel>
     </div>
   );

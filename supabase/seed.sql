@@ -41,7 +41,7 @@ begin
     member_since = '2019-04-02',
     preferences = 'Prefers time-only dress watches and independent makers. Wears 36–39 mm. No bracelets.'
     where id = eleanor;
-  update public.profiles set phone = '+1 212 555 0148', tier = 'collector', member_number = 41,
+  update public.profiles set phone = '+1 212 555 0148', tier = 'client', member_number = null,
     member_since = '2022-09-15',
     preferences = 'Sports and tool watches. Interested in neo-vintage. Wrist ~7 in.'
     where id = marcus;
