@@ -12,7 +12,7 @@ export function RequestStatusForm({ clientId, id, status }: { clientId: string; 
           </option>
         ))}
       </select>
-      <button className="text-[0.62rem] tracking-[0.2em] uppercase text-brass-600 hover:text-forest-900">Update</button>
+      <button className="text-[0.62rem] tracking-[0.2em] uppercase text-brass-600 hover:text-ink">Update</button>
     </form>
   );
 }

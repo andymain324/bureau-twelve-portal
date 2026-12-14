@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
-/* Bureau Twelve palette: deep green, warm cream, brass. */
+/* Bureau Twelve palette. Champagne gold and near-black come from the logo files (Dec 2026);
+   deep green is the members' accent: top bar, login, main buttons. The "brass" names are kept
+   so existing classes still work, but the values are now the logo's champagne/rose gold. */
 @theme {
   --color-forest-950: #0c241d;
   --color-forest-900: #12322a;
@@ -10,14 +12,15 @@
   --color-cream-100: #f7f1e5;
   --color-cream-200: #eee5d3;
   --color-cream-300: #e0d3b9;
-  --color-brass-300: #d6bd8a;
-  --color-brass-400: #c4a46a;
-  --color-brass-500: #a9874f;
-  --color-brass-600: #8a6c3c;
-  --color-ink: #23231f;
-  --color-ink-soft: #5c5a52;
+  --color-brass-300: #e9d9c2;
+  --color-brass-400: #cdb699;
+  --color-brass-500: #a98e70;
+  --color-brass-600: #7a5d42;
+  --color-brass-700: #503828;
+  --color-ink: #141412;
+  --color-ink-soft: #5a5650;
 
-  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-serif: var(--font-baskerville), "Libre Baskerville", Georgia, serif;
   --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
 }
 
@@ -33,8 +36,8 @@ body {
 
 h1, h2, h3, .font-serif {
   font-family: var(--font-serif);
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-weight: 400;
+  letter-spacing: -0.005em;
 }
 
 /* Small caps label used across the portal */

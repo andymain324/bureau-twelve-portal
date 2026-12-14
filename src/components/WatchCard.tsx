@@ -35,7 +35,7 @@ export function WatchCard({
       <div className="flex flex-col gap-8 p-8 lg:p-10">
         <header>
           <div className="eyebrow">{watch.brand}</div>
-          <h2 className="mt-1 text-3xl text-forest-900">{watch.model}</h2>
+          <h2 className="mt-1 text-3xl text-ink">{watch.model}</h2>
           <p className="mt-1 text-sm text-ink-soft">
             {[watch.reference && `Ref. ${watch.reference}`, watch.year, watch.condition].filter(Boolean).join(" · ")}
           </p>
@@ -44,7 +44,7 @@ export function WatchCard({
         <div className="flex flex-wrap items-end justify-between gap-6 border-y hairline py-5">
           <div>
             <div className="eyebrow">Estimated value</div>
-            <div className="mt-1 font-serif text-3xl text-forest-900">{formatMoney(latest?.estimated_value)}</div>
+            <div className="mt-1 font-serif text-3xl text-ink">{formatMoney(latest?.estimated_value)}</div>
             <div className="mt-1 text-xs text-ink-soft">
               {latest ? `As of ${formatDate(latest.valued_on)}` : "Valuation to follow"}
             </div>

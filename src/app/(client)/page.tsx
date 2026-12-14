@@ -23,13 +23,13 @@ export default async function MyCollectionPage() {
       <section className="mb-16 grid items-end gap-8 md:grid-cols-2">
         <div>
           <div className="eyebrow">My Collection</div>
-          <h1 className="mt-2 text-5xl leading-tight text-forest-900">
+          <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">
             {firstName ? `Good to see you, ${firstName}.` : "Your collection"}
           </h1>
         </div>
         <div className="md:text-right">
           <div className="eyebrow">Total estimated collection value</div>
-          <div className="mt-2 font-serif text-5xl text-forest-900 tabular-nums">{formatMoney(total)}</div>
+          <div className="mt-2 font-serif text-[2.6rem] text-ink tabular-nums">{formatMoney(total)}</div>
           <div className="mt-2 text-xs text-ink-soft">
             {watches.length} {watches.length === 1 ? "timepiece" : "timepieces"}
             {asOf && <> · latest estimate {formatDate(asOf)}</>}

@@ -19,7 +19,7 @@ export default async function ContactPage() {
     <div>
       <section className="mb-14 max-w-2xl">
         <div className="eyebrow">Contact Andy</div>
-        <h1 className="mt-2 text-5xl leading-tight text-forest-900">How may we help?</h1>
+        <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">How may we help?</h1>
         <p className="mt-4 font-serif text-xl italic text-ink-soft">
           Choose below and leave a note. It goes to Andy alone, for a personal reply.
         </p>
@@ -36,7 +36,7 @@ export default async function ContactPage() {
             {requests.map((r) => (
               <li key={r.id} className="grid gap-2 py-5 sm:grid-cols-[12rem_1fr_9rem] sm:gap-6">
                 <div>
-                  <div className="text-sm text-forest-900">{CONTACT_TYPE_LABEL[r.type]}</div>
+                  <div className="text-sm text-ink">{CONTACT_TYPE_LABEL[r.type]}</div>
                   <div className="text-xs text-ink-soft">{formatDate(r.created_at)}</div>
                 </div>
                 <div className="text-sm text-ink">

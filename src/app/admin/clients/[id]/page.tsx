@@ -92,19 +92,19 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
   return (
     <div className="space-y-10">
       <div>
-        <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-forest-900">← All clients</Link>
+        <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">← All clients</Link>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
           <div>
             <div className="eyebrow">
               {TIER_LABEL[c.tier]}
               {c.member_number != null && <> · No. {String(c.member_number).padStart(3, "0")}</>} · since {formatDate(c.member_since)}
             </div>
-            <h1 className="mt-1 text-5xl text-forest-900">{c.full_name || c.email}</h1>
+            <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
-            <div className="mt-1 font-serif text-4xl tabular-nums text-forest-900">{formatMoney(total)}</div>
+            <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{formatMoney(total)}</div>
           </div>
         </div>
       </div>
@@ -118,7 +118,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
             {reqs.map((r) => (
               <li key={r.id} className="grid gap-3 py-4 md:grid-cols-[12rem_1fr_auto] md:gap-6">
                 <div>
-                  <div className="text-sm text-forest-900">{CONTACT_TYPE_LABEL[r.type]}</div>
+                  <div className="text-sm text-ink">{CONTACT_TYPE_LABEL[r.type]}</div>
                   <div className="text-xs text-ink-soft">{formatDate(r.created_at)}</div>
                 </div>
                 <div className="text-sm">
@@ -143,7 +143,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="eyebrow">{w.brand}</div>
-                    <h3 className="text-2xl text-forest-900">{w.model}</h3>
+                    <h3 className="text-2xl text-ink">{w.model}</h3>
                     <p className="text-sm text-ink-soft">
                       {[w.reference && `Ref. ${w.reference}`, w.year, w.condition].filter(Boolean).join(" · ")}
                     </p>
@@ -152,7 +152,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                     </p>
                   </div>
                   <div className="text-right">
-                    <div className="font-serif text-2xl tabular-nums text-forest-900">{formatMoney(latest?.estimated_value)}</div>
+                    <div className="font-serif text-2xl tabular-nums text-ink">{formatMoney(latest?.estimated_value)}</div>
                     <div className="text-xs text-ink-soft">{latest ? formatDate(latest.valued_on) : "No valuation"}</div>
                     <div className="mt-2 inline-block border hairline px-3 py-1 text-[0.62rem] tracking-[0.2em] uppercase text-brass-600">
                       Client says: {SIGNAL_LABEL[w.signals?.status ?? "keep"]}
@@ -242,7 +242,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="eyebrow">{w.brand}</div>
-                    <div className="font-serif text-xl text-forest-900">{w.model}</div>
+                    <div className="font-serif text-xl text-ink">{w.model}</div>
                     <div className="text-xs text-ink-soft">
                       {[w.reference && `Ref. ${w.reference}`, `${PRIORITY_LABEL[w.priority]} priority`, w.queue_position != null && `Queue #${w.queue_position}`]
                         .filter(Boolean)
@@ -316,7 +316,7 @@ export default async function AdminClientPage({ params }: { params: Promise<{ id
                       <img src={recUrls.get(r.photo_path)} alt="" className="h-16 w-16 border hairline object-cover" />
                     )}
                     <div className="flex-1">
-                      <div className="font-serif text-lg text-forest-900">{r.description}</div>
+                      <div className="font-serif text-lg text-ink">{r.description}</div>
                       <div className="text-xs text-ink-soft">
                         {formatMoney(r.price)} · sent {formatDate(r.created_at)}
                       </div>

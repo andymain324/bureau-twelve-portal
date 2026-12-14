@@ -26,7 +26,7 @@ export function RecResponseButtons({ id, value }: { id: string; value: RecRespon
           className={`px-7 py-3 text-[0.7rem] tracking-[0.25em] uppercase transition ${
             current === "interested"
               ? "bg-forest-900 text-brass-300"
-              : "border border-forest-900 text-forest-900 hover:bg-forest-900 hover:text-brass-300"
+              : "border border-forest-900 text-ink hover:bg-forest-900 hover:text-brass-300"
           }`}
         >
           {current === "interested" ? "Interested ✓" : "Interested"}

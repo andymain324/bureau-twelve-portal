@@ -20,7 +20,7 @@ export default async function WishlistPage() {
     <div>
       <section className="mb-14">
         <div className="eyebrow">My Wishlist</div>
-        <h1 className="mt-2 text-5xl leading-tight text-forest-900">The pieces you&rsquo;re waiting for.</h1>
+        <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">The pieces you&rsquo;re waiting for.</h1>
       </section>
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -36,12 +36,12 @@ export default async function WishlistPage() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <div className="eyebrow">{w.brand}</div>
-                      <h2 className="mt-1 text-2xl text-forest-900">{w.model}</h2>
+                      <h2 className="mt-1 text-2xl text-ink">{w.model}</h2>
                       {w.reference && <p className="mt-0.5 text-sm text-ink-soft">Ref. {w.reference}</p>}
                     </div>
                     <div className="text-right">
                       <div className="eyebrow">Target budget</div>
-                      <div className="mt-1 font-serif text-xl tabular-nums text-forest-900">{formatMoney(w.target_budget)}</div>
+                      <div className="mt-1 font-serif text-xl tabular-nums text-ink">{formatMoney(w.target_budget)}</div>
                     </div>
                   </div>
                   {w.notes && <p className="mt-3 max-w-prose font-serif text-lg italic text-ink-soft">{w.notes}</p>}

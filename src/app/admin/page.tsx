@@ -35,20 +35,20 @@ export default async function AdminClientsPage() {
       <section className="mb-10 flex flex-wrap items-end justify-between gap-6">
         <div>
           <div className="eyebrow">Clients</div>
-          <h1 className="mt-2 text-5xl text-forest-900">The book.</h1>
+          <h1 className="mt-2 text-[2.6rem] text-ink">The book.</h1>
         </div>
         <div className="flex gap-12 text-right">
           <div>
             <div className="eyebrow">Clients</div>
-            <div className="mt-1 font-serif text-3xl text-forest-900">{clients.length}</div>
+            <div className="mt-1 font-serif text-3xl text-ink">{clients.length}</div>
           </div>
           <div>
             <div className="eyebrow">The Twelve</div>
-            <div className="mt-1 font-serif text-3xl text-forest-900">{twelve} <span className="text-lg text-ink-soft">of 12</span></div>
+            <div className="mt-1 font-serif text-3xl text-ink">{twelve} <span className="text-lg text-ink-soft">of 12</span></div>
           </div>
           <div>
             <div className="eyebrow">Collections under care</div>
-            <div className="mt-1 font-serif text-3xl tabular-nums text-forest-900">{formatMoney(grand)}</div>
+            <div className="mt-1 font-serif text-3xl tabular-nums text-ink">{formatMoney(grand)}</div>
           </div>
         </div>
       </section>
@@ -71,7 +71,7 @@ export default async function AdminClientsPage() {
               {rows.map(({ c, count, total, open, interested }) => (
                 <tr key={c.id} className="transition hover:bg-cream-100">
                   <td className="px-6 py-5">
-                    <Link href={`/admin/clients/${c.id}`} className="font-serif text-xl text-forest-900 hover:text-brass-600">
+                    <Link href={`/admin/clients/${c.id}`} className="font-serif text-xl text-ink hover:text-brass-600">
                       {c.full_name || c.email}
                     </Link>
                     <div className="text-xs text-ink-soft">{c.email}</div>

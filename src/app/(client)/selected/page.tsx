@@ -19,8 +19,8 @@ function RecCard({ rec, photo, firstName }: { rec: Recommendation; photo?: strin
       </div>
       <div className="flex flex-col p-8 lg:p-10">
         <div className="eyebrow">Selected {formatDate(rec.created_at)}</div>
-        <h2 className="mt-2 text-3xl leading-snug text-forest-900">{rec.description}</h2>
-        {rec.price != null && <div className="mt-3 font-serif text-2xl tabular-nums text-forest-900">{formatMoney(rec.price)}</div>}
+        <h2 className="mt-2 text-3xl leading-snug text-ink">{rec.description}</h2>
+        {rec.price != null && <div className="mt-3 font-serif text-2xl tabular-nums text-ink">{formatMoney(rec.price)}</div>}
 
         <blockquote className="my-8 border-l-2 border-brass-400 pl-6">
           <div className="eyebrow mb-3">Why this fits you{firstName ? `, ${firstName}` : ""}</div>
@@ -58,7 +58,7 @@ export default async function SelectedForMePage() {
     <div>
       <section className="mb-14 max-w-2xl">
         <div className="eyebrow">Selected For Me</div>
-        <h1 className="mt-2 text-5xl leading-tight text-forest-900">Chosen with you in mind.</h1>
+        <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">Chosen with you in mind.</h1>
         <p className="mt-4 font-serif text-xl italic text-ink-soft">
           Pieces Andy has set aside for you personally. Let Andy know where you stand. Nothing is committed until you speak.
         </p>
