@@ -5,7 +5,8 @@ import { requireClient } from "@/lib/auth";
 import { TIER_LABEL } from "@/lib/types";
 
 const NAV: NavItem[] = [
-  { href: "/", label: "My Collection", ready: true },
+  { href: "/", label: "Home", ready: true },
+  { href: "/collection", label: "My Collection", ready: true },
   { href: "/wishlist", label: "My Wishlist", ready: true },
   { href: "/selected", label: "Selected For Me", ready: true },
   { href: "/contact", label: "Contact Andy", ready: true },
@@ -18,7 +19,7 @@ export default async function ClientLayout({ children }: { children: React.React
       <header className="bg-forest-950 text-cream-50">
         <div className="mx-auto max-w-6xl px-6 pt-8 lg:px-10">
           <div className="flex items-start justify-between gap-6">
-            <Wordmark light />
+            <Wordmark light href="/" />
             <div className="text-right">
               <div className="font-serif text-lg">{profile.full_name || profile.email}</div>
               <div className="mt-0.5 text-[0.65rem] tracking-[0.25em] uppercase text-brass-300">

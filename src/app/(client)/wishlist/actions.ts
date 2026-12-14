@@ -34,6 +34,7 @@ export async function addWish(_prev: WishState, form: FormData): Promise<WishSta
   });
   if (error) return { error: "Could not save. Please try again.", ok: false };
   revalidatePath("/wishlist");
+  revalidatePath("/");
   return { error: null, ok: true };
 }
 
@@ -43,4 +44,5 @@ export async function removeWish(id: string) {
   // Privacy rules only let a client delete their own items.
   await supabase.from("wishlist_items").delete().eq("id", id);
   revalidatePath("/wishlist");
+  revalidatePath("/");
 }

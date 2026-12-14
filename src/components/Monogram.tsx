@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 /** The Bureau Twelve dial mark (hands and indices), from Andy's logo files. */
 export function Monogram({ size = 44, className = "" }: { size?: number; className?: string }) {
@@ -8,8 +9,15 @@ export function Monogram({ size = 44, className = "" }: { size?: number; classNa
 }
 
 /** Top-bar logo: Andy's full logo artwork, used as designed (no rebuilt text lockup). */
-export function Wordmark({ light = false }: { light?: boolean }) {
-  return <FullLogo light={light} width={190} />;
+export function Wordmark({ light = false, href }: { light?: boolean; href?: string }) {
+  const logo = <FullLogo light={light} width={190} />;
+  return href ? (
+    <Link href={href} aria-label="Bureau Twelve, home" className="block transition-opacity hover:opacity-85">
+      {logo}
+    </Link>
+  ) : (
+    logo
+  );
 }
 
 /** The full logo, as supplied: light version for green/dark backgrounds, dark version for cream. */

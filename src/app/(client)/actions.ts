@@ -16,7 +16,7 @@ export async function setSignal(watchId: string, status: Signal) {
   // Privacy rules in the database reject this unless the watch is theirs.
   const { error } = await supabase.from("signals").upsert({ watch_id: watchId, status }, { onConflict: "watch_id" });
   if (error) return { error: "Could not save. Please try again." };
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -69,7 +69,7 @@ export async function addOwnWatch(_: AddWatchState, f: FormData): Promise<AddWat
   });
   // Bureau Twelve Intelligence estimate, prepared in the background after the page responds.
   after(() => refreshEstimate(data.id));
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { error: null, ok: true };
 }
 
@@ -79,7 +79,7 @@ export async function updateOwnWatch(watchId: string, f: FormData): Promise<void
   if (!fields.brand || !fields.model) return;
   const supabase = await createClient();
   await supabase.from("watches").update(fields).eq("id", watchId);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function removeOwnWatch(watchId: string): Promise<Result> {
@@ -88,7 +88,7 @@ export async function removeOwnWatch(watchId: string): Promise<Result> {
   const { data: files } = await supabase.from("watch_files").select("storage_path").eq("watch_id", watchId);
   if (files?.length) await supabase.storage.from("watch-files").remove(files.map((x) => x.storage_path));
   const { error, count } = await supabase.from("watches").delete({ count: "exact" }).eq("id", watchId);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   if (error || !count) return { error: "Only pieces you added yourself can be removed." };
   return { error: null };
 }
@@ -101,7 +101,7 @@ export async function recordOwnWatchFile(watchId: string, kind: "photo" | "docum
   const { error } = await supabase
     .from("watch_files")
     .insert({ watch_id: watchId, kind, label: label.slice(0, 120) || "File", storage_path: storagePath });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { error: error ? "Could not save the file. Please try again." : null };
 }
 
@@ -111,7 +111,7 @@ export async function removeOwnFile(fileId: string): Promise<Result> {
   const { data } = await supabase.from("watch_files").select("storage_path").eq("id", fileId).single();
   if (data) await supabase.storage.from("watch-files").remove([data.storage_path]);
   const { error, count } = await supabase.from("watch_files").delete({ count: "exact" }).eq("id", fileId);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   if (error || !count) return { error: "Only files you uploaded can be removed." };
   return { error: null };
 }

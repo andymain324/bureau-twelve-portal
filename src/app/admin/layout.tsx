@@ -10,7 +10,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="bg-forest-950 text-cream-50">
         <div className="mx-auto max-w-7xl px-6 pt-7 lg:px-10">
           <div className="flex items-start justify-between gap-6">
-            <Wordmark light />
+            <Wordmark light href="/admin" />
             <div className="text-right">
               <div className="font-serif text-lg">{me.full_name || "Andy"}</div>
               <div className="mt-0.5 text-[0.65rem] tracking-[0.25em] uppercase text-brass-300">Dealer · Admin</div>

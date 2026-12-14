@@ -16,5 +16,6 @@ export async function respondToRecommendation(id: string, response: RecResponse)
     .eq("id", id);
   if (error || count === 0) return { error: "Could not save. Please try again." };
   revalidatePath("/selected");
+  revalidatePath("/");
   return { error: null };
 }

@@ -25,5 +25,6 @@ export async function sendContactRequest(_prev: ContactState, form: FormData): P
     .insert({ client_id: profile.id, type, message, watch_id: type === "question" ? null : watchId });
   if (error) return { error: "Could not send. Please try again.", sent: null };
   revalidatePath("/contact");
+  revalidatePath("/");
   return { error: null, sent: type };
 }
