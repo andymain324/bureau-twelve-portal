@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChangePasswordForm } from "@/components/ChangePasswordForm";
+import { EmailUpdatesToggle } from "@/components/EmailUpdatesToggle";
 import { TwoStepPanel } from "@/components/TwoStepPanel";
 import { createClient } from "@/lib/supabase/server";
 import { requireClient } from "@/lib/auth";
@@ -17,7 +18,10 @@ export default async function AccountPage() {
       </section>
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <ChangePasswordForm />
-        <TwoStepPanel enabled={twoStep} />
+        <div className="space-y-8">
+          <TwoStepPanel enabled={twoStep} />
+          <EmailUpdatesToggle initial={me.email_updates !== false} />
+        </div>
       </div>
       <p className="mt-8 max-w-md text-sm text-ink-soft">
         To change your email or contact details, please <Link href="/contact" className="border-b border-brass-400/50 hover:text-ink">let Andy know</Link>.

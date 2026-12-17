@@ -72,7 +72,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (142 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (158 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
@@ -104,6 +104,29 @@ Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
   Screen `/admin/tasks` ("Tasks" in the admin nav): two panels, Client tasks and General tasks (`TaskList`), open tasks sorted
   by priority then due date; the edit form can move a task between lists. Linked tasks also show in a "Your tasks" panel
   on that client's admin page; the `/admin` header shows open/due counts. Overdue/due today use the UTC date.
+
+**Dec 17 2026 improvements (Andy approved the list; migrations `20261217100100_activity_and_auto_tasks.sql`,
+`20261217100200_two_step_signin.sql`, `20261217100300_email_updates.sql`):**
+- `profiles.last_seen_at` ("Last seen" on `/admin` and the client page). Written only by `touch_last_seen()`, called from
+  `src/proxy.ts` at most every 10 minutes per browser (cookie `b12_seen`); clients can't set it (guard trigger). Shown in brass
+  after 60+ days.
+- Automatic tasks: a new contact request creates a Client task (trigger `task_from_request`, `admin_tasks.request_id`; cash
+  offer/trade = high priority, due in 2 days); closing the request ticks it off. "Interested" on a recommendation creates a
+  high-priority task (`task_from_interest`).
+- Value over time: `MarketEstimateBlock` gets `history` → sparkline of estimate midpoints + "Up 6% since March 2026".
+- Collection Schedule PDF (`src/lib/schedule-pdf.ts`, pdf-lib + sharp, fonts/logo in `src/assets/`, traced via
+  `outputFileTracingIncludes`): client `/collection/schedule` (no serials); Andy `/admin/clients/[id]/schedule` (+`?serials=1`).
+  States clearly it is not a formal appraisal.
+- **Two-step sign-in** (optional TOTP, Account page `TwoStepPanel`; `/auth/verify` after the password). Enforced in the
+  DATABASE: RESTRICTIVE policy "two-step sign-in" using `public.mfa_ok()` on every public table + storage.objects, so a
+  password-only (aal1) session of someone with a verified factor sees nothing. **Every new public table must get this policy**
+  (see the migration header). TOTP must be enabled in Supabase Auth → Multi-Factor (on by default for hosted projects).
+- Email notes (`src/lib/notify.ts`, Resend REST API, env `RESEND_API_KEY`): when Andy adds a recommendation or makes a cash
+  offer visible/changes its amount, with a "notify" checkbox (default on). Emails never contain prices or details.
+  Clients can turn them off (`profiles.email_updates`, Account page). No key = no emails, nothing else changes.
+- Add to Home Screen: `src/app/manifest.ts` (public in the proxy), icons in `public/app-icons/`, `appleWebApp` metadata.
+- `WatchFrame` photos that fail to load fall back to the dial motif (`FrameImage`). Em dashes removed from client copy.
+- Privacy test now 158 checks. Local dev: `supabase start` works in the cloud sandbox (start dockerd with sudo first).
 
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
 contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),

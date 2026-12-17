@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { refreshEstimate } from "@/lib/estimates";
+import { sendClientNotice, type NoticeKind } from "@/lib/notify";
 import { cleanIncludes } from "@/lib/watch-options";
 
 // Every action re-checks that the caller is Andy. The database's own rules
@@ -39,7 +40,7 @@ const refresh = (clientId: string) => {
   revalidatePath(`/admin/clients/${clientId}`);
   revalidatePath("/admin");
 };
-export type Result = { error: string | null };
+export type Result = { error: string | null; emailed?: boolean };
 const fail = (e: { message: string } | null): Result => ({ error: e ? e.message : null });
 
 // ---------- Client profile ----------
@@ -350,7 +351,17 @@ export async function addRecommendation(clientId: string, photoPath: string | nu
     .from("recommendations")
     .insert({ client_id: clientId, description, price: num(f, "price"), why_note: why, photo_path: photoPath });
   refresh(clientId);
-  return fail(error);
+  if (error) return fail(error);
+  const emailed = f.get("notify") === "on" ? await queueNotice(supabase, clientId, "recommendation") : false;
+  return { error: null, emailed };
+}
+
+/** Email the client a discreet "something new" note, after the response, unless they've turned these off. */
+async function queueNotice(supabase: Awaited<ReturnType<typeof createClient>>, clientId: string, kind: NoticeKind) {
+  const { data: c } = await supabase.from("profiles").select("email, full_name, email_updates, archived_at").eq("id", clientId).single();
+  if (!c?.email || !c.email_updates || c.archived_at) return false;
+  after(() => sendClientNotice(c, kind));
+  return true;
 }
 export async function deleteRecommendation(clientId: string, id: string): Promise<Result> {
   const supabase = await db();
@@ -401,6 +412,11 @@ export async function saveCashOffer(clientId: string, watchId: string, f: FormDa
   if (amount == null) {
     await supabase.from("cash_offers").delete().eq("watch_id", watchId);
   } else if (amount >= 0) {
+    const { data: before } = await supabase.from("cash_offers").select("amount, show_to_client").eq("watch_id", watchId).maybeSingle();
+    const show = f.get("show_to_client") === "on";
+    // Email only when an offer newly becomes visible or its amount changes while visible.
+    const news = show && (!before?.show_to_client || Number(before.amount) !== amount);
+    if (news && f.get("notify") === "on") await queueNotice(supabase, clientId, "cash_offer");
     await supabase.from("cash_offers").upsert({
       watch_id: watchId,
       amount,

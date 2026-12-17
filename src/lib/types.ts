@@ -20,6 +20,8 @@ export interface Profile {
   archived_at: string | null;
   /** When they last used the portal (admin shows "Last seen"). Null = never signed in. */
   last_seen_at?: string | null;
+  /** Short "something new is waiting" emails (Andy's picks, cash offers). On by default. */
+  email_updates?: boolean;
 }
 
 export interface Valuation {

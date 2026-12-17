@@ -2,6 +2,7 @@
 
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -91,5 +92,16 @@ export async function verifySignInCode(_prev: CodeState, f: FormData): Promise<C
   if (!factor) return { error: "Please sign in again.", ok: false };
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
   if (error) return { error: "That code didn’t match. Codes change every 30 seconds; please try the current one.", ok: false };
-  return { error: null, ok: true };
+  redirect("/");
+}
+
+// ---------- Email notes ----------
+/** The client's own choice: short emails when Andy selects a piece or posts a cash offer. */
+export async function setEmailUpdates(on: boolean): Promise<{ error: string | null }> {
+  const me = await getCurrentProfile();
+  if (!me) return { error: "Please sign in again." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("profiles").update({ email_updates: on }).eq("id", me.id);
+  revalidatePath("/account");
+  return { error: error ? "That didn’t save. Please try again." : null };
 }

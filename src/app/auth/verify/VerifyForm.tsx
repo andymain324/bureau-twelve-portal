@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { verifySignInCode, type CodeState } from "@/app/account-actions";
 
 const field =
@@ -8,10 +8,6 @@ const field =
 
 export function VerifyForm() {
   const [state, action, pending] = useActionState<CodeState, FormData>(verifySignInCode, { error: null, ok: false });
-  // A full page load, so the new (two-step) session cookie is used everywhere.
-  useEffect(() => {
-    if (state.ok) window.location.assign("/");
-  }, [state]);
   return (
     <form action={action} className="space-y-7">
       <label className="block">
@@ -20,10 +16,10 @@ export function VerifyForm() {
       </label>
       {state.error && <p className="text-sm text-brass-300">{state.error}</p>}
       <button
-        disabled={pending || state.ok}
+        disabled={pending}
         className="w-full border border-brass-400 py-3 text-xs tracking-[0.3em] uppercase text-brass-300 transition hover:bg-brass-400 hover:text-forest-950 disabled:opacity-50"
       >
-        {pending || state.ok ? "Entering…" : "Enter"}
+        {pending ? "Entering…" : "Enter"}
       </button>
     </form>
   );

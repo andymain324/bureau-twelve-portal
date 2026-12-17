@@ -12,6 +12,7 @@ import { AdminIntelligence } from "@/components/Intelligence";
 import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
+import { emailConfigured } from "@/lib/notify";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { TaskList } from "@/components/admin/TaskList";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
@@ -121,6 +122,7 @@ export default async function AdminClientPage({
   const wishUrls = await signFileUrls(supabase, wishes.map((w) => w.photo_path).filter((p): p is string => !!p), "wishlist-photos");
   const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
   const firstName = c.full_name.split(" ")[0];
+  const canEmail = emailConfigured() && c.email_updates !== false && !c.archived_at;
   const { total } = collectionTotal(watches);
   const { data: twelveRows } = await supabase.from("profiles").select("member_number").eq("tier", "the_twelve").neq("id", id);
   const twelveTaken = (twelveRows ?? []).map((r) => r.member_number as number).filter(Boolean);
@@ -298,6 +300,12 @@ export default async function AdminClientPage({
                       <input type="checkbox" name="show_to_client" defaultChecked={offer?.show_to_client ?? false} />
                       Show this offer to the client
                     </label>
+                    {canEmail && (
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="notify" defaultChecked />
+                        Email {firstName || "the client"} when the offer is ready (no figures in the email)
+                      </label>
+                    )}
                     <SaveButton>Save offer</SaveButton>
                   </form>
                 </div>
@@ -457,7 +465,10 @@ export default async function AdminClientPage({
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
             <h3 className="eyebrow mb-4">New recommendation for {firstName || "this client"}</h3>
-            <RecommendationForm clientId={id} firstName={firstName} />
+            <RecommendationForm clientId={id} firstName={firstName} canEmail={canEmail} />
+            {emailConfigured() && !canEmail && !c.archived_at && (
+              <p className="mt-3 text-xs text-ink-soft">{firstName || "This client"} has turned off email notes, so nothing will be emailed.</p>
+            )}
           </div>
           <div>
             <h3 className="eyebrow mb-4">Sent</h3>
