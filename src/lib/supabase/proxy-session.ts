@@ -37,6 +37,18 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Two-step sign-in: someone who has it on but hasn't entered their code yet can only reach
+  // the code page (the database refuses their requests anyway until they do).
+  if (loggedIn && !path.startsWith("/auth/verify") && !path.startsWith("/api/cron/") && !path.startsWith("/manifest")) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth/verify";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  }
+
   // "Last seen" for Andy's client list: recorded at most every 10 minutes per browser
   // (a short-lived cookie skips the database call in between).
   if (loggedIn && !request.cookies.has(SEEN_COOKIE)) {

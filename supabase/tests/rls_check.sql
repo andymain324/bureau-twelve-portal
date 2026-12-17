@@ -195,6 +195,20 @@ begin
     insert into results values (who || ': cannot extend a cash offer', n = 0);
   end loop;
   reset role;
+  -- Two-step sign-in (Dec 17 2026): once Eleanor turns it on, a password-only session (aal1) sees nothing
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+    values (gen_random_uuid(), eleanor, 'test', 'totp', 'verified', now(), now(), 'x');
+  perform pg_temp.act_as(eleanor);
+  select count(*) into n from public.watches; insert into results values ('Eleanor two-step: password-only session sees no watches', n = 0);
+  select count(*) into n from public.profiles; insert into results values ('Eleanor two-step: password-only session sees no profile', n = 0);
+  select count(*) into n from storage.objects; insert into results values ('Eleanor two-step: password-only session sees no files', n = 0);
+  ok := false; begin insert into public.contact_requests (type, message) values ('question', 'aal1'); exception when others then ok := true; end;
+  insert into results values ('Eleanor two-step: password-only session cannot write', ok);
+  perform set_config('request.jwt.claims', json_build_object('sub', eleanor, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select count(*) into n from public.watches; insert into results values ('Eleanor two-step: after the code, CAN see own watches', n > 0);
+  perform pg_temp.act_as(marcus);
+  select count(*) into n from public.watches; insert into results values ('Marcus (no two-step): unaffected', n > 0);
+  reset role;
   -- Logged-out visitors see nothing
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   set local role anon;
