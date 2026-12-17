@@ -72,7 +72,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (134 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (142 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
@@ -97,6 +97,10 @@ Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
   constraint keeps it in the item's own folder; client or Andy can add/change/remove; `WishPhoto` component).
 - `recommendations` — client_id, description, price, photo_path, why_note, response (interested/pass), responded_at.
 - `contact_requests` — client_id, type (question/cash_offer/trade/inventory_interest), message, optional watch_id, status (new/in_progress/closed).
+- `admin_tasks` (Dec 17 2026, migration `20261217000100_admin_tasks.sql`) — Andy's private to-do list: title, notes,
+  due_on, optional client_id (on delete set null), done_at. Admin-only RLS (clients never see one, even if linked to them).
+  Screen `/admin/tasks` ("Tasks" in the admin nav, `TaskList` component); linked tasks also show in a "Your tasks" panel
+  on that client's admin page; the `/admin` header shows open/due counts. Overdue/due today use the UTC date.
 
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
 contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),

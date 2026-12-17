@@ -161,3 +161,15 @@ export const CONTACT_STATUS_LABEL: Record<ContactStatus, string> = {
   in_progress: "Andy is on it",
   closed: "Resolved",
 };
+
+/** Andy's private to-do list (admin only; never visible to clients). */
+export interface AdminTask {
+  id: string;
+  title: string;
+  notes: string | null;
+  due_on: string | null;
+  client_id: string | null;
+  done_at: string | null;
+  created_at: string;
+  updated_at: string;
+}

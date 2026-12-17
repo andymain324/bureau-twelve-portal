@@ -42,6 +42,7 @@ begin
       on conflict (watch_id) do update set amount = 60, show_to_client = true;
     insert into public.watch_notes (watch_id, note) values (my_watch, 'mine'), (other_watch, 'theirs')
       on conflict (watch_id) do nothing;
+    insert into public.admin_tasks (title, client_id) values ('Call ' || who, me);
     perform pg_temp.act_as(me);
 
     -- Sees own data
@@ -57,6 +58,14 @@ begin
     -- Admin-only tables are invisible
     select count(*) into n from public.watch_private; insert into results values (who || ': cannot see serials/purchase prices', n = 0);
     select count(*) into n from public.client_notes;  insert into results values (who || ': cannot see Andy''s private notes', n = 0);
+    -- Andy's task list (Dec 17 2026): invisible and untouchable, even a task linked to this client
+    select count(*) into n from public.admin_tasks;   insert into results values (who || ': cannot see Andy''s tasks', n = 0);
+    update public.admin_tasks set title = 'hacked' where client_id = me; get diagnostics n = row_count;
+    insert into results values (who || ': cannot change Andy''s tasks', n = 0);
+    delete from public.admin_tasks where client_id = me; get diagnostics n = row_count;
+    insert into results values (who || ': cannot delete Andy''s tasks', n = 0);
+    ok := false; begin insert into public.admin_tasks (title, client_id) values ('planted', me); exception when others then ok := true; end;
+    insert into results values (who || ': cannot add a task', ok);
     -- Cannot change the other client's data
     update public.signals set status = 'keep' where watch_id = other_watch; get diagnostics n = row_count;
     insert into results values (who || ': cannot change other signal', n = 0);

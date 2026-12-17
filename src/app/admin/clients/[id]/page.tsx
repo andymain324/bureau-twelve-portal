@@ -13,6 +13,7 @@ import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
+import { TaskList } from "@/components/admin/TaskList";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
 import { collectionTotal, latestEstimate, latestValuation, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -23,6 +24,7 @@ import {
   SIGNAL_LABEL,
   TIER_LABEL,
   twelveNumber,
+  type AdminTask,
   type ContactRequest,
   type Profile,
   type Recommendation,
@@ -92,13 +94,15 @@ export default async function AdminClientPage({
   if (!profileRow) notFound();
   const c = profileRow as Profile;
 
-  const [{ data: noteRow }, { data: watchRows }, { data: wishRows }, { data: recRows }, { data: reqRows }] = await Promise.all([
+  const [{ data: noteRow }, { data: watchRows }, { data: wishRows }, { data: recRows }, { data: reqRows }, { data: taskRows }] = await Promise.all([
     supabase.from("client_notes").select("notes").eq("client_id", id).maybeSingle(),
     supabase.from("watches").select(WATCH_SELECT).eq("client_id", id).order("created_at"),
     supabase.from("wishlist_items").select("*").eq("client_id", id).order("priority").order("created_at"),
     supabase.from("recommendations").select("*").eq("client_id", id).order("created_at", { ascending: false }),
     supabase.from("contact_requests").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+    supabase.from("admin_tasks").select("*").eq("client_id", id).order("created_at"),
   ]);
+  const tasks = (taskRows ?? []) as AdminTask[];
   const watches = (watchRows ?? []) as WatchWithDetails[];
   const wishes = (wishRows ?? []) as WishlistItem[];
   const recs = (recRows ?? []) as Recommendation[];
@@ -190,6 +194,19 @@ export default async function AdminClientPage({
             ))}
           </ul>
         )}
+      </Panel>
+
+      <Panel
+        title="Your tasks"
+        aside={<span className="text-xs text-ink-soft">{tasks.filter((t) => !t.done_at).length} open · only you see these</span>}
+      >
+        <TaskList
+          tasks={tasks}
+          clients={[]}
+          fixedClientId={id}
+          addLabel={`+ Add a task about ${firstName || "this client"}`}
+          emptyText="No open tasks for this client."
+        />
       </Panel>
 
       <Panel
