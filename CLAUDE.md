@@ -224,7 +224,7 @@ Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). D
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive; Dec 17: admin_tasks, task_buckets_priority (Andy approved). Seed applied. Privacy test 142/142 on the live project (Dec 17, after admin_tasks).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive; Dec 17: admin_tasks, task_buckets_priority (Andy approved); activity_and_auto_tasks, two_step_signin, email_updates (Andy approved, Dec 17). Seed applied. Privacy test 158/158 on the live project (Dec 17, after two_step_signin).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 
