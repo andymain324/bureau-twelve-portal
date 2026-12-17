@@ -18,6 +18,8 @@ export interface Profile {
   member_number: number | null;
   member_since: string;
   archived_at: string | null;
+  /** When they last used the portal (admin shows "Last seen"). Null = never signed in. */
+  last_seen_at?: string | null;
 }
 
 export interface Valuation {
@@ -174,6 +176,8 @@ export interface AdminTask {
   notes: string | null;
   due_on: string | null;
   client_id: string | null;
+  /** Set when the task was created automatically from a client's request. */
+  request_id?: string | null;
   done_at: string | null;
   created_at: string;
   updated_at: string;

@@ -16,7 +16,7 @@ import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { TaskList } from "@/components/admin/TaskList";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
 import { collectionTotal, latestEstimate, latestValuation, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatLastSeen, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
   CONTACT_TYPE_LABEL,
@@ -160,6 +160,7 @@ export default async function AdminClientPage({
             </div>
             <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 text-xs text-ink-soft">Last seen: {formatLastSeen(c.last_seen_at)}</p>
             {!c.archived_at && (
               <div className="mt-4">
               <ActionButton action={A.resendInvite.bind(null, id)} label="Resend invitation" busyLabel="Sending…" doneLabel="Invitation sent again." />

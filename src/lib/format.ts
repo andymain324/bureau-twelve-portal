@@ -7,3 +7,14 @@ export function formatDate(d: string | null | undefined) {
   const date = new Date(d.length === 10 ? `${d}T00:00:00Z` : d);
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
+
+/** "Today", "Yesterday", "5 days ago", then a date. For Andy's "Last seen". */
+export function formatLastSeen(ts: string | null | undefined, now = new Date()) {
+  if (!ts) return "Not yet signed in";
+  const day = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  const days = Math.round((day(now) - day(new Date(ts))) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 14) return `${days} days ago`;
+  return formatDate(ts);
+}

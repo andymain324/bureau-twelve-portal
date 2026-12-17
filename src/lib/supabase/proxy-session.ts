@@ -6,6 +6,8 @@ import { supabaseKey, supabaseUrl } from "./env";
 // The web app manifest must load before sign-in so "Add to Home Screen" works from the login page.
 const PUBLIC_PATHS = ["/login", "/auth", "/api/cron/", "/manifest.webmanifest"];
 
+const SEEN_COOKIE = "b12_seen";
+
 /** Refreshes the login session on every request and sends logged-out visitors to /login. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -33,6 +35,13 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/login";
     url.search = "";
     return NextResponse.redirect(url);
+  }
+
+  // "Last seen" for Andy's client list: recorded at most every 10 minutes per browser
+  // (a short-lived cookie skips the database call in between).
+  if (loggedIn && !request.cookies.has(SEEN_COOKIE)) {
+    await supabase.rpc("touch_last_seen");
+    response.cookies.set(SEEN_COOKIE, "1", { maxAge: 600, httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/" });
   }
   return response;
 }
