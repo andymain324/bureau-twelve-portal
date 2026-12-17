@@ -170,6 +170,12 @@ export default async function AdminClientPage({
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
             <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{formatMoney(total)}</div>
+            <div className="mt-3 text-[0.65rem] tracking-[0.2em] uppercase">
+              <span className="text-ink-soft">Collection schedule PDF: </span>
+              <a href={`/admin/clients/${id}/schedule`} download className="text-brass-600 hover:text-ink">Client copy</a>
+              <span className="text-ink-soft"> · </span>
+              <a href={`/admin/clients/${id}/schedule?serials=1`} download className="text-brass-600 hover:text-ink">With serials</a>
+            </div>
           </div>
         </div>
       </div>
