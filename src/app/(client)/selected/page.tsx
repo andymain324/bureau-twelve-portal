@@ -20,7 +20,7 @@ function RecCard({ rec, photo, firstName }: { rec: Recommendation; photo?: strin
         <blockquote className="my-8 border-l-2 border-brass-400 pl-6">
           <div className="eyebrow mb-3">Why this fits you{firstName ? `, ${firstName}` : ""}</div>
           <p className="font-serif text-xl leading-relaxed text-ink">{rec.why_note}</p>
-          <footer className="mt-4 font-serif text-lg italic text-brass-600">— Andy</footer>
+          <footer className="eyebrow mt-4">Andy</footer>
         </blockquote>
 
         <div className="mt-auto">

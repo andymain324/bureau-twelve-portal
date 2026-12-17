@@ -47,7 +47,7 @@ export function WatchCard({
         </header>
 
         <div className="grid gap-8 border-t hairline pt-6 lg:grid-cols-2">
-          <MarketEstimateBlock estimate={estimate} andyNote={watch.watch_notes?.note} />
+          <MarketEstimateBlock estimate={estimate} andyNote={watch.watch_notes?.note} history={watch.market_estimates} />
           <CashOfferPanel watchId={watch.id} offer={watch.cash_offers} timeToSell={estimate?.time_to_sell} requested={offerRequested} />
         </div>
 
