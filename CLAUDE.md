@@ -105,6 +105,15 @@ Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
   by priority then due date; the edit form can move a task between lists. Linked tasks also show in a "Your tasks" panel
   on that client's admin page; the `/admin` header shows open/due counts. Overdue/due today use the UTC date.
 
+**Available Now (Dec 17 2026, Andy):** client screen `/available` (+ `/available/[id]` detail) showing Andy's live
+inventory straight from **Watchtrack**, so stock is never entered twice. Watchtrack has no official API; `src/lib/inventory.ts`
+reads the same public feed behind Andy's public page (`watchtrack.com/api/getliveinventoryinfo?handle=` then POST
+`retrieveliveinventorydata` with storeId/page), cached 5 min (`unstable_cache`, tag `inventory`). Only fields Andy ticked
+for his public page are shown (no costs/owners). If the feed fails, the page says it is being refreshed. "I'm interested"
+files an `inventory_interest` contact request (message built server-side from the feed). No database change.
+Not yet: Twelve first look / off-market pieces (the public page already shows everything, so a portal-only first look
+needs Andy's decision). Photos load from watchtrackstorage.blob.core.windows.net and cdn2.chrono24.com.
+
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
 contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),
 `events` + `rsvps`, `reviews` (annual curation memo), `occasions` (gift concierge).

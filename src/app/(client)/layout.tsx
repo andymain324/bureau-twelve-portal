@@ -7,6 +7,7 @@ const NAV: NavItem[] = [
   { href: "/collection", label: "My Collection", ready: true },
   { href: "/wishlist", label: "My Wishlist", ready: true },
   { href: "/selected", label: "Selected For Me", ready: true },
+  { href: "/available", label: "Available", ready: true },
   { href: "/contact", label: "Contact Andy", ready: true },
 ];
 
