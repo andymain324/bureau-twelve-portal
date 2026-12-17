@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { AddClientForm } from "@/components/admin/AddClientForm";
 import { collectionTotal } from "@/lib/collection";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatLastSeen, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { TIER_LABEL, twelveNumber, type Profile, type WatchWithDetails } from "@/lib/types";
+
+/** Signed in before but not for 60+ days: worth a call. */
+const quiet = (ts: string | null | undefined) => !!ts && Date.now() - new Date(ts).getTime() > 60 * 86_400_000;
 
 export default async function AdminClientsPage({
   searchParams,
@@ -89,7 +92,7 @@ export default async function AdminClientsPage({
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b hairline">
-                {["Client", "Client tier", "Pieces", "Est. value", "Open requests", "Interested in"].map((h) => (
+                {["Client", "Client tier", "Pieces", "Est. value", "Open requests", "Interested in", "Last seen"].map((h) => (
                   <th key={h} className="eyebrow px-6 py-4 font-normal">{h}</th>
                 ))}
               </tr>
@@ -112,6 +115,9 @@ export default async function AdminClientsPage({
                   <td className="px-6 py-5 tabular-nums">{formatMoney(total)}</td>
                   <td className="px-6 py-5">{open > 0 ? <span className="text-brass-600">{open} open</span> : <span className="text-ink-soft">—</span>}</td>
                   <td className="px-6 py-5">{interested > 0 ? <span className="text-brass-600">{interested} piece{interested > 1 ? "s" : ""}</span> : <span className="text-ink-soft">—</span>}</td>
+                  <td className={`px-6 py-5 ${quiet(c.last_seen_at) ? "text-brass-600" : "text-ink-soft"}`} title={quiet(c.last_seen_at) ? "Not seen in over 60 days" : undefined}>
+                    {formatLastSeen(c.last_seen_at)}
+                  </td>
                 </tr>
               ))}
             </tbody>

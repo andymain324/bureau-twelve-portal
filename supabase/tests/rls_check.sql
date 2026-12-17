@@ -66,6 +66,19 @@ begin
     insert into results values (who || ': cannot delete Andy''s tasks', n = 0);
     ok := false; begin insert into public.admin_tasks (title, client_id) values ('planted', me); exception when others then ok := true; end;
     insert into results values (who || ': cannot add a task', ok);
+    -- Automatic tasks + last seen (Dec 17 2026)
+    insert into public.contact_requests (type, message) values ('question', 'auto task test');
+    select count(*) into n from public.admin_tasks; insert into results values (who || ': cannot see the task their request created', n = 0);
+    reset role; select count(*) into n from public.admin_tasks where client_id = me and notes = 'auto task test'; perform pg_temp.act_as(me);
+    insert into results values (who || ': request DOES create a task for Andy', n = 1);
+    ok := false; begin update public.profiles set last_seen_at = '2000-01-01' where id = me; exception when others then ok := true; end;
+    insert into results values (who || ': cannot fake own last seen', ok);
+    reset role; update public.profiles set last_seen_at = null where id in (me, other); perform pg_temp.act_as(me);
+    perform public.touch_last_seen();
+    reset role; select count(*) into n from public.profiles where id = me and last_seen_at is not null; perform pg_temp.act_as(me);
+    insert into results values (who || ': last seen records own visit', n = 1);
+    reset role; select count(*) into n from public.profiles where id = other and last_seen_at is not null; perform pg_temp.act_as(me);
+    insert into results values (who || ': last seen never touches other client', n = 0);
     -- Cannot change the other client's data
     update public.signals set status = 'keep' where watch_id = other_watch; get diagnostics n = row_count;
     insert into results values (who || ': cannot change other signal', n = 0);
@@ -181,6 +194,20 @@ begin
     update public.cash_offers set expires_on = '2099-01-01' where watch_id = other_watch; get diagnostics n = row_count;
     insert into results values (who || ': cannot extend a cash offer', n = 0);
   end loop;
+  reset role;
+  -- Two-step sign-in (Dec 17 2026): once Eleanor turns it on, a password-only session (aal1) sees nothing
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+    values (gen_random_uuid(), eleanor, 'test', 'totp', 'verified', now(), now(), 'x');
+  perform pg_temp.act_as(eleanor);
+  select count(*) into n from public.watches; insert into results values ('Eleanor two-step: password-only session sees no watches', n = 0);
+  select count(*) into n from public.profiles; insert into results values ('Eleanor two-step: password-only session sees no profile', n = 0);
+  select count(*) into n from storage.objects; insert into results values ('Eleanor two-step: password-only session sees no files', n = 0);
+  ok := false; begin insert into public.contact_requests (type, message) values ('question', 'aal1'); exception when others then ok := true; end;
+  insert into results values ('Eleanor two-step: password-only session cannot write', ok);
+  perform set_config('request.jwt.claims', json_build_object('sub', eleanor, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select count(*) into n from public.watches; insert into results values ('Eleanor two-step: after the code, CAN see own watches', n > 0);
+  perform pg_temp.act_as(marcus);
+  select count(*) into n from public.watches; insert into results values ('Marcus (no two-step): unaffected', n > 0);
   reset role;
   -- Logged-out visitors see nothing
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);

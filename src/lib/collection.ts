@@ -41,6 +41,18 @@ export function marketEstimate(w: { market_estimates?: MarketEstimate[] }) {
   return { low: Number(low), high: Number(high), mid: (Number(low) + Number(high)) / 2, date: e.created_at.slice(0, 10), estimate: e };
 }
 
+/** Every estimate's midpoint, oldest first (for "Value over time"). */
+export function estimateHistory(estimates: MarketEstimate[] | null | undefined) {
+  return [...(estimates ?? [])]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map((e) => {
+      const lo = e.retail_low ?? e.retail_estimate;
+      const hi = e.retail_high ?? e.retail_estimate;
+      return lo != null && hi != null ? { date: e.created_at.slice(0, 10), mid: (Number(lo) + Number(hi)) / 2 } : null;
+    })
+    .filter((p): p is { date: string; mid: number } => p != null && p.mid > 0);
+}
+
 /** Estimated collection value: sum of market-estimate midpoints, with how many pieces it covers. */
 export function estimatedTotal(watches: { market_estimates?: MarketEstimate[] }[]) {
   let total = 0;

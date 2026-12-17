@@ -1,9 +1,10 @@
 import { formatDate, formatMoney } from "@/lib/format";
 import { CashOfferButton } from "@/components/CashOfferButton";
-import { formatRange, liveOffer } from "@/lib/collection";
+import { estimateHistory, formatRange, liveOffer } from "@/lib/collection";
+import { Sparkline } from "@/components/Sparkline";
 import { LIQUIDITY_LABEL, type CashOffer, type MarketEstimate, type TradeEstimate } from "@/lib/types";
 
-export const AI_DISCLAIMER = "Automated estimate from public market data, refreshed monthly. Indicative only — not an offer.";
+export const AI_DISCLAIMER = "Automated estimate from public market data, refreshed monthly. Indicative only, not an offer.";
 
 const range = (lo: number | null, hi: number | null) =>
   lo != null && hi != null ? `${formatMoney(lo)} – ${formatMoney(hi)}` : null;
@@ -27,7 +28,16 @@ function Sources({ e }: { e: MarketEstimate }) {
 }
 
 /** Client view (1 of 2): the Bureau Twelve Market Estimate. A conservative RETAIL range, never a single point. */
-export function MarketEstimateBlock({ estimate, andyNote }: { estimate: MarketEstimate | null; andyNote?: string | null }) {
+export function MarketEstimateBlock({
+  estimate,
+  andyNote,
+  history,
+}: {
+  estimate: MarketEstimate | null;
+  andyNote?: string | null;
+  /** All estimates for this watch: shows how the value has moved once there are two or more. */
+  history?: MarketEstimate[];
+}) {
   const hasRange = estimate && estimate.retail_low != null && estimate.retail_high != null;
   return (
     <section>
@@ -56,6 +66,7 @@ export function MarketEstimateBlock({ estimate, andyNote }: { estimate: MarketEs
           )}
         </dl>
       )}
+      {history && <ValueOverTime estimates={history} />}
       {estimate?.summary && <p className="mt-3 max-w-prose font-serif text-[0.95rem] leading-relaxed italic text-ink-soft">{estimate.summary}</p>}
       {andyNote && (
         <p className="mt-3 border-l-2 border-brass-400/70 pl-3 text-sm text-ink">
@@ -69,6 +80,27 @@ export function MarketEstimateBlock({ estimate, andyNote }: { estimate: MarketEs
       </p>
       {estimate && <Sources e={estimate} />}
     </section>
+  );
+}
+
+/** "Value over time": a small line of estimate midpoints and the change since the first one. */
+function ValueOverTime({ estimates }: { estimates: MarketEstimate[] }) {
+  const h = estimateHistory(estimates);
+  if (h.length < 2) return null;
+  const first = h[0];
+  const last = h[h.length - 1];
+  const pct = ((last.mid - first.mid) / first.mid) * 100;
+  const since = new Date(`${first.date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const change =
+    Math.abs(pct) < 0.5 ? `Steady since ${since}` : `${pct > 0 ? "Up" : "Down"} ${Math.abs(pct).toFixed(Math.abs(pct) < 10 ? 1 : 0)}% since ${since}`;
+  return (
+    <div className="mt-4 flex items-center gap-4">
+      <Sparkline values={h.map((p) => p.mid)} width={120} height={32} label={`Estimated value over time: ${change}`} />
+      <div className="text-xs text-ink-soft">
+        <div className="eyebrow !text-[0.6rem]">Value over time</div>
+        <div className="mt-0.5 text-ink">{change}</div>
+      </div>
+    </div>
   );
 }
 
@@ -102,7 +134,7 @@ export function CashOfferPanel({
     <section className="bg-forest-950 p-6 text-cream-50">
       <div className="text-[0.66rem] tracking-[0.22em] uppercase text-brass-300">Andy&rsquo;s Cash Offer</div>
       <div className="mt-3 font-serif text-[2rem] leading-none tabular-nums">{formatMoney(live.amount)}</div>
-      <p className="mt-2 text-sm text-brass-300">Paid immediately — no fees, no waiting.</p>
+      <p className="mt-2 text-sm text-brass-300">Paid immediately. No fees, no waiting.</p>
       <ul className="mt-4 space-y-1.5 border-t border-brass-400/25 pt-4 text-xs leading-relaxed text-cream-50/75">
         <li>Funds the same day you hand it over. No listing, photos, or strangers.</li>
         <li>
@@ -110,7 +142,7 @@ export function CashOfferPanel({
         </li>
         {live.expires_on && <li>Offer valid until {formatDate(live.expires_on)}.</li>}
       </ul>
-      {live.note && <p className="mt-4 font-serif text-[0.95rem] italic text-cream-50/85">&ldquo;{live.note}&rdquo; — Andy</p>}
+      {live.note && <p className="mt-4 font-serif text-[0.95rem] italic text-cream-50/85">&ldquo;{live.note}&rdquo; <span className="ml-1 text-[0.62rem] not-italic tracking-[0.25em] uppercase text-brass-300">Andy</span></p>}
       <div className="mt-5">
         <CashOfferButton watchId={watchId} proceed dark pending={requested} />
       </div>

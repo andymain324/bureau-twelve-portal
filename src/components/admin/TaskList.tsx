@@ -172,6 +172,11 @@ function TaskRow({ t, clients, fixedClientId }: { t: AdminTask; clients: TaskCli
               {client.full_name}
             </Link>
           )}
+          {t.request_id && (
+            <Link href="/admin/requests" className="text-ink-soft hover:text-ink">
+              From a client request
+            </Link>
+          )}
           {fixedClientId && t.bucket === "general" && <span className="text-ink-soft">General task</span>}
           {done && <span className="text-ink-soft">Done {formatDate(t.done_at)}</span>}
         </div>

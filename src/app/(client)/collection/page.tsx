@@ -72,7 +72,16 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
         </p>
       ) : (
         <>
-          <div className="mb-8 flex justify-end">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <a
+              href="/collection/schedule"
+              download
+              title="A private PDF of every piece, with photographs, documents on file and market estimates"
+              className="group text-xs text-ink-soft"
+            >
+              <span className="text-[0.65rem] tracking-[0.25em] uppercase text-brass-600 group-hover:text-ink">Download collection schedule</span>
+              <span className="ml-2">PDF, for your insurer or your records</span>
+            </a>
             <ViewToggle view={view} />
           </div>
           {view === "grid" ? (

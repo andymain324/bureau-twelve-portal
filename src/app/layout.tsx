@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Libre_Baskerville } from "next/font/google";
 import "./globals.css";
 
@@ -15,7 +15,12 @@ export const metadata: Metadata = {
   title: "Bureau Twelve · Private Client Suite",
   description: "Private Client Suite",
   robots: { index: false, follow: false },
+  // Opened from the home screen: full screen, title under the icon reads "Bureau Twelve".
+  appleWebApp: { capable: true, title: "Bureau Twelve", statusBarStyle: "black" },
 };
+
+// Colours the phone's status bar to match the green header.
+export const viewport: Viewport = { themeColor: "#0c241d" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

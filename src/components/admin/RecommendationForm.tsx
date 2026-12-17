@@ -7,7 +7,7 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { safeName } from "./FileUploader";
 import { adminInput, Field, SaveButton, TextArea } from "./ui";
 
-export function RecommendationForm({ clientId, firstName }: { clientId: string; firstName: string }) {
+export function RecommendationForm({ clientId, firstName, canEmail }: { clientId: string; firstName: string; canEmail: boolean }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +35,7 @@ export function RecommendationForm({ clientId, firstName }: { clientId: string; 
     setBusy(false);
     if (r.error) return setMsg(r.error);
     formRef.current?.reset();
-    setMsg(`Sent to ${firstName || "the client"}'s Selected For Me.`);
+    setMsg(`Sent to ${firstName || "the client"}'s Selected For Me${r.emailed ? ", and emailed them" : ""}.`);
     router.refresh();
   }
 
@@ -48,6 +48,12 @@ export function RecommendationForm({ clientId, firstName }: { clientId: string; 
         <input name="photo" type="file" accept="image/*" className={`${adminInput} text-xs`} />
       </label>
       <TextArea label={`Why this fits you${firstName ? `, ${firstName}` : ""} *`} name="why_note" rows={4} required className="sm:col-span-2" />
+      {canEmail && (
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" name="notify" defaultChecked />
+          Email {firstName || "the client"} a short note that something new is waiting (no details in the email)
+        </label>
+      )}
       <div className="flex items-center gap-4 sm:col-span-2">
         <SaveButton>{busy ? "Sending…" : "Send recommendation"}</SaveButton>
         {msg && <span className="text-xs text-ink-soft">{msg}</span>}

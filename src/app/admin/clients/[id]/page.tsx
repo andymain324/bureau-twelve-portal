@@ -12,11 +12,12 @@ import { AdminIntelligence } from "@/components/Intelligence";
 import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
+import { emailConfigured } from "@/lib/notify";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { TaskList } from "@/components/admin/TaskList";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
 import { collectionTotal, latestEstimate, latestValuation, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatLastSeen, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
   CONTACT_TYPE_LABEL,
@@ -121,6 +122,7 @@ export default async function AdminClientPage({
   const wishUrls = await signFileUrls(supabase, wishes.map((w) => w.photo_path).filter((p): p is string => !!p), "wishlist-photos");
   const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
   const firstName = c.full_name.split(" ")[0];
+  const canEmail = emailConfigured() && c.email_updates !== false && !c.archived_at;
   const { total } = collectionTotal(watches);
   const { data: twelveRows } = await supabase.from("profiles").select("member_number").eq("tier", "the_twelve").neq("id", id);
   const twelveTaken = (twelveRows ?? []).map((r) => r.member_number as number).filter(Boolean);
@@ -160,6 +162,7 @@ export default async function AdminClientPage({
             </div>
             <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 text-xs text-ink-soft">Last seen: {formatLastSeen(c.last_seen_at)}</p>
             {!c.archived_at && (
               <div className="mt-4">
               <ActionButton action={A.resendInvite.bind(null, id)} label="Resend invitation" busyLabel="Sending…" doneLabel="Invitation sent again." />
@@ -169,6 +172,12 @@ export default async function AdminClientPage({
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
             <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{formatMoney(total)}</div>
+            <div className="mt-3 text-[0.65rem] tracking-[0.2em] uppercase">
+              <span className="text-ink-soft">Collection schedule PDF: </span>
+              <a href={`/admin/clients/${id}/schedule`} download className="text-brass-600 hover:text-ink">Client copy</a>
+              <span className="text-ink-soft"> · </span>
+              <a href={`/admin/clients/${id}/schedule?serials=1`} download className="text-brass-600 hover:text-ink">With serials</a>
+            </div>
           </div>
         </div>
       </div>
@@ -291,6 +300,12 @@ export default async function AdminClientPage({
                       <input type="checkbox" name="show_to_client" defaultChecked={offer?.show_to_client ?? false} />
                       Show this offer to the client
                     </label>
+                    {canEmail && (
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="notify" defaultChecked />
+                        Email {firstName || "the client"} when the offer is ready (no figures in the email)
+                      </label>
+                    )}
                     <SaveButton>Save offer</SaveButton>
                   </form>
                 </div>
@@ -450,7 +465,10 @@ export default async function AdminClientPage({
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
             <h3 className="eyebrow mb-4">New recommendation for {firstName || "this client"}</h3>
-            <RecommendationForm clientId={id} firstName={firstName} />
+            <RecommendationForm clientId={id} firstName={firstName} canEmail={canEmail} />
+            {emailConfigured() && !canEmail && !c.archived_at && (
+              <p className="mt-3 text-xs text-ink-soft">{firstName || "This client"} has turned off email notes, so nothing will be emailed.</p>
+            )}
           </div>
           <div>
             <h3 className="eyebrow mb-4">Sent</h3>
