@@ -12,12 +12,16 @@ export default async function AdminClientsPage({
 }) {
   const deleted = (await searchParams).deleted;
   const supabase = await createClient();
-  const [{ data: clientRows }, { data: watchRows }, { data: reqRows }, { data: recRows }] = await Promise.all([
+  const [{ data: clientRows }, { data: watchRows }, { data: reqRows }, { data: recRows }, { data: taskRows }] = await Promise.all([
     supabase.from("profiles").select("*").eq("role", "client").order("full_name"),
     supabase.from("watches").select("id, client_id, valuations(*), market_estimates(id, retail_estimate, created_at)"),
     supabase.from("contact_requests").select("client_id, status").neq("status", "closed"),
     supabase.from("recommendations").select("client_id, response"),
+    supabase.from("admin_tasks").select("due_on").is("done_at", null),
   ]);
+  const openTasks = taskRows ?? [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const dueNow = openTasks.filter((t) => t.due_on && t.due_on <= todayIso).length;
   const everyone = (clientRows ?? []) as Profile[];
   const clients = everyone.filter((c) => !c.archived_at);
   const archived = everyone.filter((c) => c.archived_at);
@@ -54,6 +58,13 @@ export default async function AdminClientsPage({
             <div className="eyebrow">The Twelve</div>
             <div className="mt-1 font-serif text-3xl text-ink">{twelve} <span className="text-lg text-ink-soft">of 12</span></div>
           </div>
+          <Link href="/admin/tasks" className="group">
+            <div className="eyebrow group-hover:text-ink">Your tasks</div>
+            <div className="mt-1 font-serif text-3xl text-ink">
+              {openTasks.length}
+              {dueNow > 0 && <span className="text-lg text-brass-600"> · {dueNow} due</span>}
+            </div>
+          </Link>
           <div>
             <div className="eyebrow">Collections under care</div>
             <div className="mt-1 font-serif text-3xl tabular-nums text-ink">{formatMoney(grand)}</div>

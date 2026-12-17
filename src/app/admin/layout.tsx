@@ -13,6 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         nav={[
           { href: "/admin", label: "Clients", ready: true },
           { href: "/admin/requests", label: "Requests", ready: true },
+          { href: "/admin/tasks", label: "Tasks", ready: true },
         ]}
       />
       <main className="mx-auto max-w-7xl px-6 py-12 lg:px-10">{children}</main>

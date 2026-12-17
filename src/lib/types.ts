@@ -161,3 +161,20 @@ export const CONTACT_STATUS_LABEL: Record<ContactStatus, string> = {
   in_progress: "Andy is on it",
   closed: "Resolved",
 };
+
+/** Andy's private to-do list (admin only; never visible to clients). */
+export type TaskBucket = "client" | "general";
+export interface AdminTask {
+  id: string;
+  title: string;
+  /** "client" = sourcing, deals, anything for a client; "general" = running the business. */
+  bucket: TaskBucket;
+  /** 1 high, 2 medium, 3 low. */
+  priority: 1 | 2 | 3;
+  notes: string | null;
+  due_on: string | null;
+  client_id: string | null;
+  done_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
