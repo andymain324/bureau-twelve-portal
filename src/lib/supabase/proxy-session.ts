@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./env";
 
 // /api/cron is protected by its own secret (CRON_SECRET), not a login.
-const PUBLIC_PATHS = ["/login", "/auth", "/api/cron/"];
+// The web app manifest must load before sign-in so "Add to Home Screen" works from the login page.
+const PUBLIC_PATHS = ["/login", "/auth", "/api/cron/", "/manifest.webmanifest"];
 
 /** Refreshes the login session on every request and sends logged-out visitors to /login. */
 export async function updateSession(request: NextRequest) {
