@@ -201,6 +201,7 @@ export default async function AdminClientPage({
         aside={<span className="text-xs text-ink-soft">{tasks.filter((t) => !t.done_at).length} open · only you see these</span>}
       >
         <TaskList
+          bucket="client"
           tasks={tasks}
           clients={[]}
           fixedClientId={id}

@@ -21,7 +21,10 @@ function taskFields(f: FormData) {
   };
   const due = String(f.get("due_on") ?? "");
   const client = String(f.get("client_id") ?? "");
+  const p = Number(f.get("priority"));
   return {
+    bucket: String(f.get("bucket")) === "client" ? "client" : "general",
+    priority: [1, 2, 3].includes(p) ? p : 2,
     title: str("title", 300),
     notes: str("notes", 4000),
     due_on: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
@@ -56,6 +59,13 @@ export async function updateTask(id: string, f: FormData): Promise<void> {
 export async function setTaskDone(id: string, clientId: string | null, done: boolean): Promise<void> {
   const supabase = await db();
   await supabase.from("admin_tasks").update({ done_at: done ? new Date().toISOString() : null }).eq("id", id);
+  refresh(clientId);
+}
+
+export async function setTaskPriority(id: string, clientId: string | null, priority: number): Promise<void> {
+  if (![1, 2, 3].includes(priority)) return;
+  const supabase = await db();
+  await supabase.from("admin_tasks").update({ priority }).eq("id", id);
   refresh(clientId);
 }
 

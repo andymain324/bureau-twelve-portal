@@ -98,8 +98,11 @@ Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
 - `recommendations` — client_id, description, price, photo_path, why_note, response (interested/pass), responded_at.
 - `contact_requests` — client_id, type (question/cash_offer/trade/inventory_interest), message, optional watch_id, status (new/in_progress/closed).
 - `admin_tasks` (Dec 17 2026, migration `20261217000100_admin_tasks.sql`) — Andy's private to-do list: title, notes,
-  due_on, optional client_id (on delete set null), done_at. Admin-only RLS (clients never see one, even if linked to them).
-  Screen `/admin/tasks` ("Tasks" in the admin nav, `TaskList` component); linked tasks also show in a "Your tasks" panel
+  due_on, optional client_id (on delete set null), done_at; plus (Andy, Dec 17, migration `20261217000200_task_buckets_priority.sql`)
+  `bucket` ('client' = sourcing/deals, 'general' = running the business) and `priority` (1 high, 2 medium, 3 low; changeable
+  any time with the one-click toggle on each task). Admin-only RLS (clients never see one, even if linked to them).
+  Screen `/admin/tasks` ("Tasks" in the admin nav): two panels, Client tasks and General tasks (`TaskList`), open tasks sorted
+  by priority then due date; the edit form can move a task between lists. Linked tasks also show in a "Your tasks" panel
   on that client's admin page; the `/admin` header shows open/due counts. Overdue/due today use the UTC date.
 
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
@@ -198,7 +201,7 @@ Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). D
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive; Dec 17: admin_tasks (Andy approved). Seed applied. Privacy test 142/142 on the live project (Dec 17, after admin_tasks).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive; Dec 17: admin_tasks, task_buckets_priority (Andy approved). Seed applied. Privacy test 142/142 on the live project (Dec 17, after admin_tasks).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 
