@@ -111,8 +111,8 @@ reads the same public feed behind Andy's public page (`watchtrack.com/api/getliv
 `retrieveliveinventorydata` with storeId/page), cached 5 min (`unstable_cache`, tag `inventory`). Only fields Andy ticked
 for his public page are shown (no costs/owners). If the feed fails, the page says it is being refreshed. "I'm interested"
 files an `inventory_interest` contact request (message built server-side from the feed). No database change.
-Not yet: Twelve first look / off-market pieces (the public page already shows everything, so a portal-only first look
-needs Andy's decision). Photos load from watchtrackstorage.blob.core.windows.net and cdn2.chrono24.com.
+Andy decided Dec 17: same stock for every client, no Twelve first look for now (his public page already shows every
+piece); revisit if he starts holding pieces back from the public page. Photos load from watchtrackstorage.blob.core.windows.net and cdn2.chrono24.com.
 
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
 contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),
