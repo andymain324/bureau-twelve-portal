@@ -66,6 +66,29 @@ begin
     insert into results values (who || ': cannot delete Andy''s tasks', n = 0);
     ok := false; begin insert into public.admin_tasks (title, client_id) values ('planted', me); exception when others then ok := true; end;
     insert into results values (who || ': cannot add a task', ok);
+    -- Invitations + first-visit guide (Dec 24 2026)
+    select count(*) into n from public.invitations; insert into results values (who || ': cannot see invitations', n = 0);
+    ok := false; begin insert into public.invitations (client_id, token_hash) values (me, repeat('a', 64)); exception when others then ok := true; end;
+    insert into results values (who || ': cannot create an invitation', ok);
+    ok := false; begin perform public.invitation_claim(repeat('a', 64)); exception when insufficient_privilege then ok := true; end;
+    insert into results values (who || ': cannot use invitation functions', ok);
+    update public.profiles set welcomed_at = now() where id = me; get diagnostics n = row_count;
+    insert into results values (who || ': CAN finish own welcome guide', n = 1);
+    update public.profiles set welcomed_at = now() where id = other; get diagnostics n = row_count;
+    insert into results values (who || ': cannot touch the other client''s guide', n = 0);
+    -- Automatic tasks + last seen (Dec 17 2026)
+    insert into public.contact_requests (type, message) values ('question', 'auto task test');
+    select count(*) into n from public.admin_tasks; insert into results values (who || ': cannot see the task their request created', n = 0);
+    reset role; select count(*) into n from public.admin_tasks where client_id = me and notes = 'auto task test'; perform pg_temp.act_as(me);
+    insert into results values (who || ': request DOES create a task for Andy', n = 1);
+    ok := false; begin update public.profiles set last_seen_at = '2000-01-01' where id = me; exception when others then ok := true; end;
+    insert into results values (who || ': cannot fake own last seen', ok);
+    reset role; update public.profiles set last_seen_at = null where id in (me, other); perform pg_temp.act_as(me);
+    perform public.touch_last_seen();
+    reset role; select count(*) into n from public.profiles where id = me and last_seen_at is not null; perform pg_temp.act_as(me);
+    insert into results values (who || ': last seen records own visit', n = 1);
+    reset role; select count(*) into n from public.profiles where id = other and last_seen_at is not null; perform pg_temp.act_as(me);
+    insert into results values (who || ': last seen never touches other client', n = 0);
     -- Cannot change the other client's data
     update public.signals set status = 'keep' where watch_id = other_watch; get diagnostics n = row_count;
     insert into results values (who || ': cannot change other signal', n = 0);
@@ -182,6 +205,20 @@ begin
     insert into results values (who || ': cannot extend a cash offer', n = 0);
   end loop;
   reset role;
+  -- Two-step sign-in (Dec 17 2026): once Eleanor turns it on, a password-only session (aal1) sees nothing
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+    values (gen_random_uuid(), eleanor, 'test', 'totp', 'verified', now(), now(), 'x');
+  perform pg_temp.act_as(eleanor);
+  select count(*) into n from public.watches; insert into results values ('Eleanor two-step: password-only session sees no watches', n = 0);
+  select count(*) into n from public.profiles; insert into results values ('Eleanor two-step: password-only session sees no profile', n = 0);
+  select count(*) into n from storage.objects; insert into results values ('Eleanor two-step: password-only session sees no files', n = 0);
+  ok := false; begin insert into public.contact_requests (type, message) values ('question', 'aal1'); exception when others then ok := true; end;
+  insert into results values ('Eleanor two-step: password-only session cannot write', ok);
+  perform set_config('request.jwt.claims', json_build_object('sub', eleanor, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select count(*) into n from public.watches; insert into results values ('Eleanor two-step: after the code, CAN see own watches', n > 0);
+  perform pg_temp.act_as(marcus);
+  select count(*) into n from public.watches; insert into results values ('Marcus (no two-step): unaffected', n > 0);
+  reset role;
   -- Logged-out visitors see nothing
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   set local role anon;
@@ -193,6 +230,34 @@ begin
   ok := false; begin perform * from public.estimate_queue('', 1, 5); exception when others then ok := true; end;
   reset role;
   insert into results values ('logged-out visitor: cannot use estimate queue without secret', ok);
+  -- Andy's own values (Dec 24 2026): the automatic refresh must never replace one
+  select value into sec from private.app_secrets where name = 'ingest';
+  delete from public.market_estimates where watch_id = my_watch;
+  insert into public.market_estimates (watch_id, retail_estimate, retail_low, retail_high, by_andy, created_at) values (my_watch, 100, 90, 110, false, now() - interval '90 days');
+  select count(*) into n from public.estimate_queue(sec, 30, 50) q where q.watch_id = my_watch; insert into results values ('estimates: an old automatic value is refreshed', n = 1);
+  insert into public.market_estimates (watch_id, retail_estimate, retail_low, retail_high, by_andy, created_at) values (my_watch, 100, 90, 110, true, now() - interval '60 days');
+  select count(*) into n from public.estimate_queue(sec, 30, 50) q where q.watch_id = my_watch; insert into results values ('estimates: a value Andy set is left alone', n = 0);
+  -- Invitations (Dec 24 2026): one week, single use, never for someone who already has a login
+  update auth.users set email_confirmed_at = null where id = marcus;
+  perform public.invitation_issue(marcus, repeat('1', 64), false);
+  select state into who from public.invitation_status(repeat('1', 64)); insert into results values ('invitation: valid when sent', who = 'valid');
+  select count(*) into n from public.invitations where token_hash = repeat('1', 64) and expires_at between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour';
+  insert into results values ('invitation: lasts one week', n = 1);
+  update public.invitations set expires_at = now() - interval '1 minute' where token_hash = repeat('1', 64);
+  select state into who from public.invitation_status(repeat('1', 64)); insert into results values ('invitation: expires', who = 'expired');
+  insert into results values ('invitation: expired link cannot be used', public.invitation_claim(repeat('1', 64)) is null);
+  perform public.invitation_issue(marcus, repeat('2', 64), true);
+  insert into results values ('invitation: fresh link works', public.invitation_claim(repeat('2', 64)) = marcus);
+  insert into results values ('invitation: works only once', public.invitation_claim(repeat('2', 64)) is null);
+  perform public.invitation_issue(marcus, repeat('3', 64), false);
+  update auth.users set email_confirmed_at = now() where id = marcus;
+  insert into results values ('invitation: cannot reset an existing login', public.invitation_claim(repeat('3', 64)) is null);
+  reset role;
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  set local role anon;
+  ok := false; begin perform * from public.invitation_status(repeat('1', 64)); exception when insufficient_privilege then ok := true; end;
+  reset role;
+  insert into results values ('logged-out visitor: cannot use invitation functions', ok);
   reset role;
 end $$;
 

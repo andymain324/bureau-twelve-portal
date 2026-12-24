@@ -1,21 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { MarketEstimate, Valuation, WatchWithDetails } from "@/lib/types";
+import { formatDate } from "@/lib/format";
+import type { MarketEstimate, Valuation } from "@/lib/types";
 
 export const WATCH_SELECT =
-  "*, valuations(*), watch_files(*), signals(status), market_estimates(id, retail_estimate, retail_low, retail_high, summary, sources, liquidity, time_to_sell, created_at), cash_offers(amount, note, show_to_client, expires_on, updated_at), watch_notes(note)";
+  "*, valuations(*), watch_files(*), signals(status), market_estimates(id, retail_estimate, retail_low, retail_high, summary, sources, liquidity, time_to_sell, by_andy, created_at), cash_offers(amount, note, show_to_client, expires_on, updated_at), watch_notes(note)";
 
-/** Newest Bureau Twelve Intelligence estimate, if any. */
+/** The estimate that counts now: the newest one with a figure, else the newest of any kind. */
 export function latestEstimate(e: MarketEstimate[] | null | undefined) {
-  return [...(e ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
-}
-
-/** The figure a watch counts at: Andy's own valuation first, else the AI retail estimate. */
-export function currentValue(w: Pick<WatchWithDetails, "valuations"> & { market_estimates?: MarketEstimate[] }) {
-  const v = latestValuation(w.valuations);
-  if (v) return { value: Number(v.estimated_value), date: v.valued_on, source: "andy" as const };
-  const e = latestEstimate(w.market_estimates);
-  if (e?.retail_estimate != null) return { value: Number(e.retail_estimate), date: e.created_at.slice(0, 10), source: "ai" as const };
-  return null;
+  const newest = [...(e ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return newest.find((x) => x.retail_estimate != null || (x.retail_low != null && x.retail_high != null)) ?? newest[0] ?? null;
 }
 
 /** Andy's cash offer if he has chosen to show it and it has not expired. */
@@ -41,6 +34,21 @@ export function marketEstimate(w: { market_estimates?: MarketEstimate[] }) {
   return { low: Number(low), high: Number(high), mid: (Number(low) + Number(high)) / 2, date: e.created_at.slice(0, 10), estimate: e };
 }
 
+/** Estimate midpoints, oldest first (for "Value over time"). Only the run since the value last changed hands
+ *  between automatic and Andy: his correcting a number is not the market moving. */
+export function estimateHistory(estimates: MarketEstimate[] | null | undefined) {
+  const points = [...(estimates ?? [])]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map((e) => {
+      const lo = e.retail_low ?? e.retail_estimate;
+      const hi = e.retail_high ?? e.retail_estimate;
+      return lo != null && hi != null ? { date: e.created_at.slice(0, 10), mid: (Number(lo) + Number(hi)) / 2, byAndy: e.by_andy } : null;
+    })
+    .filter((p): p is { date: string; mid: number; byAndy: boolean } => p != null && p.mid > 0);
+  const source = points.at(-1)?.byAndy;
+  return points.slice(points.findLastIndex((p) => p.byAndy !== source) + 1);
+}
+
 /** Estimated collection value: sum of market-estimate midpoints, with how many pieces it covers. */
 export function estimatedTotal(watches: { market_estimates?: MarketEstimate[] }[]) {
   let total = 0;
@@ -54,6 +62,16 @@ export function estimatedTotal(watches: { market_estimates?: MarketEstimate[] }[
     if (!asOf || m.date > asOf) asOf = m.date;
   }
   return { total, counted, of: watches.length, asOf };
+}
+
+/** The line under the collection total: what it adds up, and what is still to come. */
+export function totalBasis({ counted, of, asOf }: { counted: number; of: number; asOf: string | null }) {
+  const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`;
+  if (counted === 0) return `Your ${of === 1 ? "piece is" : `${of} pieces are`} being valued. The total will appear here.`;
+  const waiting = of - counted;
+  if (waiting > 0)
+    return `The midpoint of each market estimate, added together for ${counted} of your ${pieces(of)}. ${waiting === 1 ? "One more is" : `${waiting} more are`} being valued and will be added here.`;
+  return `The midpoint of ${of === 1 ? "its market estimate" : `each market estimate, added together for your ${pieces(of)}`}.${asOf ? ` Updated ${formatDate(asOf)}.` : ""}`;
 }
 
 /** "$21,500–$27,000", compact for tight spaces when asked. */
@@ -71,20 +89,6 @@ export function latestValuation(v: Valuation[]) {
   const s = sortedValuations(v);
   return s[s.length - 1] ?? null;
 }
-export function collectionTotal(watches: (Pick<WatchWithDetails, "valuations"> & { market_estimates?: MarketEstimate[] })[]) {
-  let total = 0;
-  let asOf: string | null = null;
-  let includesAi = false;
-  for (const w of watches) {
-    const c = currentValue(w);
-    if (!c) continue;
-    total += c.value;
-    if (c.source === "ai") includesAi = true;
-    if (!asOf || c.date > asOf) asOf = c.date;
-  }
-  return { total, asOf, includesAi };
-}
-
 /** Short-lived private links (1 hour) for photos and documents. Storage rules check ownership. */
 export async function signFileUrls(supabase: SupabaseClient, paths: string[], bucket = "watch-files") {
   const map = new Map<string, string>();

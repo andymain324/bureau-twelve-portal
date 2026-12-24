@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireClient } from "@/lib/auth";
 import { refreshEstimate } from "@/lib/estimates";
+import { alertAndy } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 import { SIGNAL_LABEL, type Signal } from "@/lib/types";
 import { cleanIncludes } from "@/lib/watch-options";
@@ -22,7 +23,7 @@ export async function setSignal(watchId: string, status: Signal) {
 
 /** Client asks Andy for a cash offer on one of their pieces, or says they'd like to proceed with one. */
 export async function requestCashOffer(watchId: string, proceed = false): Promise<{ error: string | null }> {
-  await requireClient();
+  const me = await requireClient();
   const supabase = await createClient();
   const { data: w } = await supabase.from("watches").select("brand, model").eq("id", watchId).single();
   if (!w) return { error: "Watch not found." };
@@ -34,6 +35,7 @@ export async function requestCashOffer(watchId: string, proceed = false): Promis
       : `Could you make me a cash offer on my ${w.brand} ${w.model}?`,
   });
   if (error) return { error: "Could not send. Please try again." };
+  after(() => alertAndy(me.full_name || me.email, proceed ? "would like to proceed with your cash offer" : "asked for a cash offer"));
   revalidatePath("/", "layout");
   return { error: null };
 }
@@ -69,15 +71,13 @@ function watchFields(f: FormData) {
   };
 }
 
-export type AddWatchState = { error: string | null; ok: boolean };
-
-export async function addOwnWatch(_: AddWatchState, f: FormData): Promise<AddWatchState> {
+export async function addOwnWatch(f: FormData): Promise<{ error: string | null; id: string | null }> {
   const profile = await requireClient();
   const fields = watchFields(f);
-  if (!fields.brand || !fields.model) return { error: "Please give the brand and model.", ok: false };
+  if (!fields.brand || !fields.model) return { error: "Please give the brand and model.", id: null };
   const supabase = await createClient();
   const { data, error } = await supabase.from("watches").insert({ client_id: profile.id, ...fields }).select("id").single();
-  if (error || !data) return { error: "Could not add the watch. Please try again.", ok: false };
+  if (error || !data) return { error: "Could not add the watch. Please try again.", id: null };
   await supabase.from("signals").insert({ watch_id: data.id, status: "keep" });
   // Let Andy know, through the requests he already watches.
   await supabase.from("contact_requests").insert({
@@ -87,8 +87,9 @@ export async function addOwnWatch(_: AddWatchState, f: FormData): Promise<AddWat
   });
   // Bureau Twelve Intelligence estimate, prepared in the background after the page responds.
   after(() => refreshEstimate(data.id));
+  after(() => alertAndy(profile.full_name || profile.email, "added a watch to their collection"));
   revalidatePath("/", "layout");
-  return { error: null, ok: true };
+  return { error: null, id: data.id };
 }
 
 export async function updateOwnWatch(watchId: string, f: FormData): Promise<void> {

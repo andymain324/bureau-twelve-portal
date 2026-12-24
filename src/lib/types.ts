@@ -18,6 +18,21 @@ export interface Profile {
   member_number: number | null;
   member_since: string;
   archived_at: string | null;
+  /** When they last used the portal (admin shows "Last seen"). Null = never signed in. */
+  last_seen_at?: string | null;
+  /** Short "something new is waiting" emails (Andy's picks, cash offers). On by default. */
+  email_updates?: boolean;
+  /** When they finished (or skipped) the first-visit guide. Null = show it. */
+  welcomed_at?: string | null;
+}
+
+/** One emailed invitation (admin only). Newest first tells Andy where a client stands. */
+export interface Invitation {
+  client_id: string;
+  sent_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+  by_client: boolean;
 }
 
 export interface Valuation {
@@ -65,6 +80,8 @@ export interface MarketEstimate {
   sources: { title: string; url: string }[];
   liquidity: "liquid" | "steady" | "slow" | null;
   time_to_sell: string | null;
+  /** Set by Andy himself rather than automatically. */
+  by_andy: boolean;
   created_at: string;
 }
 
@@ -174,6 +191,8 @@ export interface AdminTask {
   notes: string | null;
   due_on: string | null;
   client_id: string | null;
+  /** Set when the task was created automatically from a client's request. */
+  request_id?: string | null;
   done_at: string | null;
   created_at: string;
   updated_at: string;

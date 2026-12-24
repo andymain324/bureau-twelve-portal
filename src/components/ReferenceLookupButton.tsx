@@ -37,7 +37,7 @@ export function ReferenceLookupButton() {
         type="button"
         onClick={run}
         disabled={busy}
-        className="border border-forest-900 px-4 py-1.5 text-[0.6rem] tracking-[0.22em] uppercase text-ink transition hover:bg-forest-900 hover:text-brass-300 disabled:opacity-50"
+        className="border border-forest-900 px-4 py-1.5 text-[0.7rem] tracking-[0.18em] uppercase text-ink transition hover:bg-forest-900 hover:text-brass-300 disabled:opacity-50"
       >
         {busy ? "Looking up…" : "Look up reference"}
       </button>

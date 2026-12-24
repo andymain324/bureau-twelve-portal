@@ -30,7 +30,7 @@ export function SignalSelector({ watchId, value }: { watchId: string; value: Sig
                   setError(res.error);
                 })
               }
-              className={`px-4 py-2 text-[0.68rem] tracking-[0.18em] uppercase transition ${
+              className={`px-4 py-2 text-[0.74rem] tracking-[0.18em] uppercase transition ${
                 active ? "bg-forest-900 text-brass-300" : "text-ink-soft hover:bg-cream-200"
               }`}
             >

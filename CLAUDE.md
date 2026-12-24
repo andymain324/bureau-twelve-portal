@@ -72,7 +72,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (142 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (158 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
@@ -104,6 +104,69 @@ Built in Phase 1 (`supabase/migrations/20261213000100_phase1_schema.sql`):
   Screen `/admin/tasks` ("Tasks" in the admin nav): two panels, Client tasks and General tasks (`TaskList`), open tasks sorted
   by priority then due date; the edit form can move a task between lists. Linked tasks also show in a "Your tasks" panel
   on that client's admin page; the `/admin` header shows open/due counts. Overdue/due today use the UTC date.
+
+**Dec 17 2026 improvements (Andy approved the list; migrations `20261217100100_activity_and_auto_tasks.sql`,
+`20261217100200_two_step_signin.sql`, `20261217100300_email_updates.sql`):**
+- `profiles.last_seen_at` ("Last seen" on `/admin` and the client page). Written only by `touch_last_seen()`, called from
+  `src/proxy.ts` at most every 10 minutes per browser (cookie `b12_seen`); clients can't set it (guard trigger). Shown in brass
+  after 60+ days.
+- Automatic tasks: a new contact request creates a Client task (trigger `task_from_request`, `admin_tasks.request_id`; cash
+  offer/trade = high priority, due in 2 days); closing the request ticks it off. "Interested" on a recommendation creates a
+  high-priority task (`task_from_interest`).
+- Value over time: `MarketEstimateBlock` gets `history` → sparkline of estimate midpoints + "Up 6% since March 2026".
+- Collection Schedule PDF (`src/lib/schedule-pdf.ts`, pdf-lib + sharp, fonts/logo in `src/assets/`, traced via
+  `outputFileTracingIncludes`): client `/collection/schedule` (no serials); Andy `/admin/clients/[id]/schedule` (+`?serials=1`).
+  States clearly it is not a formal appraisal.
+- **Two-step sign-in** (optional TOTP, Account page `TwoStepPanel`; `/auth/verify` after the password). Enforced in the
+  DATABASE: RESTRICTIVE policy "two-step sign-in" using `public.mfa_ok()` on every public table + storage.objects, so a
+  password-only (aal1) session of someone with a verified factor sees nothing. **Every new public table must get this policy**
+  (see the migration header). TOTP must be enabled in Supabase Auth → Multi-Factor (on by default for hosted projects).
+- Email notes (`src/lib/notify.ts`, Resend REST API, env `RESEND_API_KEY`): when Andy adds a recommendation or makes a cash
+  offer visible/changes its amount, with a "notify" checkbox (default on). Emails never contain prices or details.
+  Clients can turn them off (`profiles.email_updates`, Account page). No key = no emails, nothing else changes.
+- Add to Home Screen: `src/app/manifest.ts` (public in the proxy), icons in `public/app-icons/`, `appleWebApp` metadata.
+- `WatchFrame` photos that fail to load fall back to the dial motif (`FrameImage`). Em dashes removed from client copy.
+- Privacy test now 158 checks. Local dev: `supabase start` works in the cloud sandbox (start dockerd with sudo first).
+**Available Now (Dec 17 2026, Andy):** client screen `/available` (+ `/available/[id]` detail) showing Andy's live
+inventory straight from **Watchtrack**, so stock is never entered twice. Watchtrack has no official API; `src/lib/inventory.ts`
+reads the same public feed behind Andy's public page (`watchtrack.com/api/getliveinventoryinfo?handle=` then POST
+`retrieveliveinventorydata` with storeId/page), cached 5 min (`unstable_cache`, tag `inventory`). Only fields Andy ticked
+for his public page are shown (no costs/owners). If the feed fails, the page says it is being refreshed. "I'm interested"
+files an `inventory_interest` contact request (message built server-side from the feed). No database change.
+Grid / List switch (Andy, Dec 17), same `ViewToggle` as My Collection; grid is the default, choice kept in cookie `available_view`.
+Andy decided Dec 17: same stock for every client, no Twelve first look for now (his public page already shows every
+piece); revisit if he starts holding pieces back from the public page. Photos load from watchtrackstorage.blob.core.windows.net and cdn2.chrono24.com.
+
+**Launch readiness (Andy, Dec 24 2026; launch planned about Dec 31; migration `20261224000100_invitations_and_welcome.sql`):**
+- **Clients load their own watches**; Andy does it only for those who ask ("Or have Andy set it up for you" files a request).
+- **One-week invitations.** Supabase links last 24h at most, so the portal has its own: table `invitations` (SHA-256 of a
+  random key, `expires_at` = 7 days, admin-read only) and Edge Function `client-invitations` (verify_jwt off; actions
+  send = admin only, check, accept, renew). The invite email template links to `{{ .RedirectTo }}` =
+  `/auth/invitation?k=<key>`; opening the page uses nothing up (email scanners), choosing a password does. Expired →
+  "Request a new invitation" emails a fresh link to the address on file only (1 per 2 min, 5 a day). An invitation can never
+  change the password of someone who already has a login. `invite-client` is the old function, unused after this goes live.
+  The reset email links to `/auth/welcome?token_hash=…&type=recovery`, used only when the form is sent.
+  **Both templates in `supabase/email-templates/` must be pasted into Supabase when this goes live.**
+- **First-visit guide** (`WelcomeGuide`, on Home while `profiles.welcomed_at` is null; `/?tour=1` replays it from Account):
+  six steps on a dial that reaches twelve, ending on "Add my first watch" (`/collection?add=1`).
+- Empty Home shows "Let's begin your collection"; Home has an "Available now" strip from Watchtrack (`AvailableStrip`).
+- `OwnWatchForm` takes the watch and up to 6 photos in one step. Client/Andy photo uploads go through `preparePhoto()`
+  (resized to 2400px JPEG, location data removed).
+- Below 1280px the header has one "Menu" button (`MobileMenu`, full screen). Smallest text is 0.7rem; no faint text on green.
+- `alertAndy()` emails Andy (who + what kind, no details) on every request, added watch or "Interested". Needs
+  `RESEND_API_KEY` and `ANDY_EMAIL` in Vercel; `ANDY_EMAIL` is also the reply-to on client emails.
+- Clients no longer see the estimate's source links (they led to other dealers); Andy still does. Estimates themselves are
+  unchanged: Andy is considering a WatchCharts feed instead.
+- **Beta first (Andy, Dec 24):** 5 to 10 clients who already know about it and want to help refine the suite.
+- **Values (Andy, Dec 24 2026; migration `20261224000200_andy_values.sql`):** WatchCharts waits; Andy manages values himself while
+  it's small. `/admin/values` ("Values" in the nav) lists watches needing a value first, then the rest, each with a From/To form
+  (`ValueForm` → `setMarketValue`), also on the client page. Saved as a `market_estimates` row with `by_andy = true`, which the client
+  sees ("Valued personally by Andy") and which counts in their total. The monthly refresh and "Refresh all" skip those watches;
+  "Go back to automatic" replaces it. New client watches still get an automatic starting figure. `estimateHistory` never compares
+  Andy's figures with automatic ones. Admin totals now equal what clients see (`estimatedTotal`); `valuations` stays private and
+  counts nowhere.
+- Badges / grail target ideas: under discussion with Andy, not agreed. Don't build yet.
+- Privacy test now 178 checks.
 
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
 contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),
@@ -201,7 +264,9 @@ Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). D
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
-  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive; Dec 17: admin_tasks, task_buckets_priority (Andy approved). Seed applied. Privacy test 142/142 on the live project (Dec 17, after admin_tasks).
+  tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive; Dec 17: admin_tasks, task_buckets_priority (Andy approved); activity_and_auto_tasks, two_step_signin, email_updates (Andy approved, Dec 17). Seed applied. Privacy test 158/158 on the live project (Dec 17, after two_step_signin).
+  Dec 24: invitations_and_welcome, andy_values applied and Edge Function `client-invitations` deployed (Andy: "put it all live now").
+  Privacy test 178/178 locally; **still to run on the live project** (the connector asks Andy to confirm it).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 
@@ -210,6 +275,7 @@ Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). D
 - Env vars set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; Dec 14: `ANTHROPIC_API_KEY`, `CRON_SECRET` (Production + Preview).
 - Phase 1 work lives on branch `phase-1` → Vercel preview deployments (behind Vercel login) for Andy's testing.
   `main` gets Phase 1 only after Andy signs off (two-client security test).
+- Dec 24 2026: launch version merged to `main` (PR #7, includes #5 and #6), Andy's go-ahead on the decision card.
 - Dec 14 2026: design polish pass + Intelligence merged to `main` (PR #2, Andy's "Put it live"), live at clients.bureautwelve.com.
   `phase-1` continues as the working branch (main merged back in); merges to `main` always need Andy's go-ahead.
 

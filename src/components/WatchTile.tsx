@@ -27,10 +27,10 @@ export function WatchTile({ watch, urls }: { watch: WatchWithDetails; urls: Map<
       <div className="flex flex-1 flex-col p-4 sm:p-6">
         <div className="eyebrow">{watch.brand}</div>
         <h2 className="mt-1 font-serif text-lg leading-snug text-ink sm:text-xl">{watch.model}</h2>
-        <p className="mt-1 text-xs text-ink-soft">{[watch.reference && `Ref. ${watch.reference}`, watch.year].filter(Boolean).join(" · ")}</p>
+        <p className="mt-1 text-xs [overflow-wrap:anywhere] text-ink-soft">{[watch.reference && `Ref. ${watch.reference}`, watch.year].filter(Boolean).join(" · ")}</p>
 
         <div className="mt-5 border-t hairline pt-4">
-          <div className="text-[0.58rem] tracking-[0.2em] uppercase text-brass-600">Market estimate · retail</div>
+          <div className="text-[0.7rem] tracking-[0.2em] uppercase text-brass-600">Market estimate · retail</div>
           {m ? (
             <div className="mt-1 font-serif text-base tabular-nums text-ink sm:text-lg">{formatRange(m.low, m.high)}</div>
           ) : (
@@ -45,12 +45,12 @@ export function WatchTile({ watch, urls }: { watch: WatchWithDetails; urls: Map<
 
         {offer && (
           <div className="mt-4 bg-forest-950 px-4 py-3 text-cream-50">
-            <div className="text-[0.58rem] tracking-[0.2em] uppercase text-brass-300">Andy&rsquo;s cash offer</div>
+            <div className="text-[0.7rem] tracking-[0.2em] uppercase text-brass-300">Andy&rsquo;s cash offer</div>
             <div className="mt-0.5 font-serif text-lg tabular-nums">{formatMoney(offer.amount)}</div>
           </div>
         )}
 
-        <span className="mt-auto pt-5 text-[0.6rem] tracking-[0.22em] uppercase text-brass-600 group-hover:text-ink">View details</span>
+        <span className="mt-auto pt-5 text-[0.7rem] tracking-[0.18em] uppercase text-brass-600 group-hover:text-ink">View details</span>
       </div>
     </Link>
   );

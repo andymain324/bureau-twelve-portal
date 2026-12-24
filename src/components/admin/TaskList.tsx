@@ -52,7 +52,7 @@ function Segmented({
         {options.map((o) => (
           <label key={o.value} className="cursor-pointer">
             <input type="radio" name={name} value={o.value} defaultChecked={o.value === value} className="peer sr-only" />
-            <span className="block px-3.5 py-1.5 text-[0.6rem] tracking-[0.2em] uppercase text-ink-soft transition hover:text-ink peer-checked:bg-forest-900 peer-checked:text-brass-300 peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-brass-500">
+            <span className="block px-3.5 py-1.5 text-[0.7rem] tracking-[0.2em] uppercase text-ink-soft transition hover:text-ink peer-checked:bg-forest-900 peer-checked:text-brass-300 peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-brass-500">
               {o.label}
             </span>
           </label>
@@ -132,8 +132,8 @@ function PriorityToggle({ t }: { t: AdminTask }) {
             <button
               disabled={on}
               title={on ? `${p.label} priority` : `Make ${p.label.toLowerCase()} priority`}
-              className={`block px-2.5 py-1 text-[0.55rem] tracking-[0.2em] uppercase transition ${
-                on ? (p.value === 1 ? "bg-forest-900 text-brass-300" : "bg-cream-200/70 text-ink") : "text-ink-soft/60 hover:text-ink"
+              className={`block px-2.5 py-1 text-[0.7rem] tracking-[0.2em] uppercase transition ${
+                on ? (p.value === 1 ? "bg-forest-900 text-brass-300" : "bg-cream-200/70 text-ink") : "text-ink-soft hover:text-ink"
               }`}
             >
               {p.label}
@@ -155,7 +155,7 @@ function TaskRow({ t, clients, fixedClientId }: { t: AdminTask; clients: TaskCli
         <button
           title={done ? "Mark as not done" : "Mark as done"}
           aria-label={done ? `Mark "${t.title}" as not done` : `Mark "${t.title}" as done`}
-          className={`flex h-5 w-5 items-center justify-center border text-[0.7rem] leading-none transition ${
+          className={`flex h-5 w-5 items-center justify-center border text-[0.75rem] leading-none transition ${
             done ? "border-forest-900 bg-forest-900 text-brass-300" : "border-brass-500/60 text-transparent hover:border-forest-900 hover:text-brass-500"
           }`}
         >
@@ -170,6 +170,11 @@ function TaskRow({ t, clients, fixedClientId }: { t: AdminTask; clients: TaskCli
           {client && (
             <Link href={`/admin/clients/${client.id}`} className="text-brass-600 hover:text-ink">
               {client.full_name}
+            </Link>
+          )}
+          {t.request_id && (
+            <Link href="/admin/requests" className="text-ink-soft hover:text-ink">
+              From a client request
             </Link>
           )}
           {fixedClientId && t.bucket === "general" && <span className="text-ink-soft">General task</span>}

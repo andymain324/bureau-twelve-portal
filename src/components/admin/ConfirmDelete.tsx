@@ -15,10 +15,10 @@ export function ConfirmDelete({
   const [asking, setAsking] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const btn = "text-[0.62rem] tracking-[0.2em] uppercase transition";
+  const btn = "text-[0.72rem] tracking-[0.2em] uppercase transition";
   if (!asking)
     return (
-      <button type="button" onClick={() => setAsking(true)} className={`${btn} text-ink-soft/60 hover:text-red-800`}>
+      <button type="button" onClick={() => setAsking(true)} className={`${btn} text-ink-soft hover:text-red-800`}>
         {label}
       </button>
     );

@@ -13,7 +13,7 @@ export function ForgotForm() {
         <p className="font-serif text-lg leading-relaxed text-cream-50/85">
           If that email belongs to a Bureau Twelve client, a link to set a new password is on its way.
         </p>
-        <Link href="/login" className="mt-10 inline-block text-[0.62rem] tracking-[0.25em] uppercase text-brass-300 hover:text-cream-50">
+        <Link href="/login" className="mt-10 inline-block text-[0.72rem] tracking-[0.18em] uppercase text-brass-300 hover:text-cream-50">
           Back to sign in
         </Link>
       </div>
@@ -31,7 +31,7 @@ export function ForgotForm() {
         {pending ? "Sending…" : "Send link"}
       </button>
       <div className="text-center">
-        <Link href="/login" className="text-[0.62rem] tracking-[0.25em] uppercase text-cream-50/50 hover:text-cream-50">
+        <Link href="/login" className="text-[0.72rem] tracking-[0.18em] uppercase text-cream-50/75 hover:text-cream-50">
           Back to sign in
         </Link>
       </div>

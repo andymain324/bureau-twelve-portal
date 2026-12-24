@@ -8,15 +8,17 @@ import { WishPhoto } from "@/components/WishPhoto";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { TierFields } from "@/components/admin/TierFields";
 import { ClientAccessControls } from "@/components/admin/ClientAccessControls";
+import { ValueForm } from "@/components/admin/ValueForm";
 import { AdminIntelligence } from "@/components/Intelligence";
 import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
+import { emailConfigured } from "@/lib/notify";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { TaskList } from "@/components/admin/TaskList";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
-import { collectionTotal, latestEstimate, latestValuation, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
-import { formatDate, formatMoney } from "@/lib/format";
+import { estimatedTotal, formatRange, latestEstimate, marketEstimate, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
+import { formatDate, formatLastSeen, formatMoney, invitationLine } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
   CONTACT_TYPE_LABEL,
@@ -26,6 +28,7 @@ import {
   twelveNumber,
   type AdminTask,
   type ContactRequest,
+  type Invitation,
   type Profile,
   type Recommendation,
   type TradeEstimate,
@@ -76,6 +79,9 @@ function WishFields({ w }: { w?: WishlistItem }) {
 // Estimate refreshes and look-ups run as server actions from this page.
 export const maxDuration = 300;
 
+/** Trade figures only come with automatic estimates, so show the newest of those even after Andy sets a value. */
+const tradeSource = (w: WatchWithDetails) => latestEstimate(w.market_estimates.filter((e) => !e.by_andy));
+
 const defaultExpiry = () => new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
 
 export default async function AdminClientPage({
@@ -111,7 +117,7 @@ export default async function AdminClientPage({
     ? await supabase.from("watch_private").select("*").in("watch_id", watches.map((w) => w.id))
     : { data: [] };
   const priv = new Map(((privRows ?? []) as Private[]).map((p) => [p.watch_id, p]));
-  const estimateIds = watches.map((w) => latestEstimate(w.market_estimates)?.id).filter((x): x is string => !!x);
+  const estimateIds = watches.map((w) => tradeSource(w)?.id).filter((x): x is string => !!x);
   const { data: tradeRows } = estimateIds.length
     ? await supabase.from("market_estimates_trade").select("*").in("estimate_id", estimateIds)
     : { data: [] };
@@ -121,15 +127,23 @@ export default async function AdminClientPage({
   const wishUrls = await signFileUrls(supabase, wishes.map((w) => w.photo_path).filter((p): p is string => !!p), "wishlist-photos");
   const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
   const firstName = c.full_name.split(" ")[0];
-  const { total } = collectionTotal(watches);
+  const canEmail = emailConfigured() && c.email_updates !== false && !c.archived_at;
+  const { total, counted, of } = estimatedTotal(watches);
   const { data: twelveRows } = await supabase.from("profiles").select("member_number").eq("tier", "the_twelve").neq("id", id);
   const twelveTaken = (twelveRows ?? []).map((r) => r.member_number as number).filter(Boolean);
+  const { data: inviteRows } = await supabase
+    .from("invitations")
+    .select("client_id, sent_at, expires_at, accepted_at, by_client")
+    .eq("client_id", id)
+    .order("sent_at", { ascending: false })
+    .limit(1);
+  const waiting = invitationLine(c.last_seen_at, (inviteRows as Invitation[] | null)?.[0]);
   const profileProblem = (await searchParams).profile;
 
   return (
     <div className="space-y-10">
       <div>
-        <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">← All clients</Link>
+        <Link href="/admin" className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 hover:text-ink">← All clients</Link>
         {profileProblem && (
           <p className="mt-4 border-l-2 border-red-800/60 bg-cream-50 px-5 py-3 text-sm text-ink">
             {profileProblem === "twelve_full"
@@ -148,7 +162,7 @@ export default async function AdminClientPage({
           <p className="mt-4 border-l-2 border-brass-400 bg-cream-50 px-5 py-3 text-sm text-ink">
             {invited === "partial"
               ? `Invitation sent to ${c.email}. Some details could not be saved (for example, The Twelve may be full); please check them below.`
-              : `Invitation sent to ${c.email}. They’ll choose their own password from the email.`}
+              : `Invitation sent to ${c.email}. The link is open for one week. If it lapses, they can request a new one themselves.`}
           </p>
         )}
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
@@ -160,7 +174,8 @@ export default async function AdminClientPage({
             </div>
             <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
-            {!c.archived_at && (
+            <p className="mt-1 text-xs text-ink-soft">{waiting ?? `Last seen: ${formatLastSeen(c.last_seen_at)}`}</p>
+            {!c.archived_at && waiting && (
               <div className="mt-4">
               <ActionButton action={A.resendInvite.bind(null, id)} label="Resend invitation" busyLabel="Sending…" doneLabel="Invitation sent again." />
               </div>
@@ -168,7 +183,14 @@ export default async function AdminClientPage({
           </div>
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
-            <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{formatMoney(total)}</div>
+            <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{counted > 0 ? formatMoney(total) : "To be valued"}</div>
+            {counted > 0 && counted < of && <div className="text-xs text-brass-600">{of - counted} of {of} pieces still to value</div>}
+            <div className="mt-3 text-[0.72rem] tracking-[0.2em] uppercase">
+              <span className="text-ink-soft">Collection schedule PDF: </span>
+              <a href={`/admin/clients/${id}/schedule`} download className="text-brass-600 hover:text-ink">Client copy</a>
+              <span className="text-ink-soft"> · </span>
+              <a href={`/admin/clients/${id}/schedule?serials=1`} download className="text-brass-600 hover:text-ink">With serials</a>
+            </div>
           </div>
         </div>
       </div>
@@ -229,12 +251,13 @@ export default async function AdminClientPage({
         <div className="space-y-10">
           {watches.map((w) => {
             const p = priv.get(w.id);
-            const latest = latestValuation(w.valuations);
+            const m = marketEstimate(w);
+            const tradeFrom = tradeSource(w);
             const history = sortedValuations(w.valuations).reverse();
             const est = latestEstimate(w.market_estimates);
             const offer = w.cash_offers;
             return (
-              <article key={w.id} className="border-b hairline pb-10 last:border-0 last:pb-0">
+              <article key={w.id} id={`watch-${w.id}`} className="scroll-mt-24 border-b hairline pb-10 last:border-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="eyebrow">
@@ -245,15 +268,15 @@ export default async function AdminClientPage({
                     <p className="text-sm text-ink-soft">
                       {[w.reference && `Ref. ${w.reference}`, w.year, w.condition, w.includes].filter(Boolean).join(" · ")}
                     </p>
-                    {w.specs && <p className="mt-1 text-xs text-ink-soft/80">{w.specs}</p>}
+                    {w.specs && <p className="mt-1 text-xs text-ink-soft">{w.specs}</p>}
                     <p className="mt-1 text-xs text-ink-soft">
                       Serial {p?.serial ?? "—"} · Bought {formatDate(w.purchase_date)} for {formatMoney(p?.purchase_price)}
                     </p>
                   </div>
                   <div className="text-right">
-                    <div className="font-serif text-2xl tabular-nums text-ink">{formatMoney(latest?.estimated_value)}</div>
-                    <div className="text-xs text-ink-soft">{latest ? formatDate(latest.valued_on) : "No valuation"}</div>
-                    <div className="mt-2 inline-block border hairline px-3 py-1 text-[0.62rem] tracking-[0.2em] uppercase text-brass-600">
+                    <div className="font-serif text-2xl tabular-nums text-ink">{m ? formatRange(m.low, m.high) : "To be valued"}</div>
+                    <div className="text-xs text-ink-soft">{m ? `${m.estimate.by_andy ? "Set by you" : "Automatic"}, ${formatDate(m.date)}` : "The client sees “Estimate to come”"}</div>
+                    <div className="mt-2 inline-block border hairline px-3 py-1 text-[0.72rem] tracking-[0.2em] uppercase text-brass-600">
                       Client says: {SIGNAL_LABEL[w.signals?.status ?? "keep"]}
                     </div>
                   </div>
@@ -265,12 +288,15 @@ export default async function AdminClientPage({
                       <h4 className="eyebrow">Bureau Twelve Intelligence</h4>
                       <ActionButton
                         action={A.refreshWatchEstimate.bind(null, id, w.id)}
-                        label={est ? "Refresh now" : "Estimate now"}
+                        label={est?.by_andy ? "Go back to automatic" : est ? "Refresh now" : "Estimate now"}
                         busyLabel="Searching the market… up to a minute"
                         doneLabel="Updated."
                       />
                     </div>
-                    <AdminIntelligence estimate={est} trade={est ? trades.get(est.id) ?? null : null} />
+                    <AdminIntelligence estimate={est} trade={tradeFrom ? trades.get(tradeFrom.id) ?? null : null} />
+                    <div className="mt-5">
+                      <ValueForm clientId={id} watchId={w.id} low={m?.low} high={m?.high} />
+                    </div>
                     <form action={A.saveWatchNote.bind(null, id, w.id)} className="mt-5 flex flex-wrap items-end gap-4">
                       <Field
                         label="Your note under the estimate (client sees)"
@@ -291,13 +317,19 @@ export default async function AdminClientPage({
                       <input type="checkbox" name="show_to_client" defaultChecked={offer?.show_to_client ?? false} />
                       Show this offer to the client
                     </label>
+                    {canEmail && (
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="notify" defaultChecked />
+                        Email {firstName || "the client"} when the offer is ready (no figures in the email)
+                      </label>
+                    )}
                     <SaveButton>Save offer</SaveButton>
                   </form>
                 </div>
 
                 <div className="mt-6 grid gap-8 lg:grid-cols-2">
                   <div>
-                    <h4 className="eyebrow mb-3">Your valuations · private, not shown to client</h4>
+                    <h4 className="eyebrow mb-3">Your private valuations · the client never sees these</h4>
                     <ul className="space-y-2 text-sm">
                       {history.map((v) => (
                         <li key={v.id} className="flex items-baseline justify-between gap-3">
@@ -309,9 +341,9 @@ export default async function AdminClientPage({
                       ))}
                     </ul>
                     <form action={A.addValuation.bind(null, id, w.id)} className="mt-4 grid items-end gap-4 sm:grid-cols-[1fr_1fr_2fr_auto]">
-                      <Field label="New estimate" name="estimated_value" required placeholder="USD" />
+                      <Field label="Private valuation" name="estimated_value" required placeholder="USD" />
                       <Field label="Date" name="valued_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
-                      <Field label="Note to client" name="note" />
+                      <Field label="Private note" name="note" />
                       <SaveButton>Add</SaveButton>
                     </form>
                   </div>
@@ -450,7 +482,10 @@ export default async function AdminClientPage({
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
             <h3 className="eyebrow mb-4">New recommendation for {firstName || "this client"}</h3>
-            <RecommendationForm clientId={id} firstName={firstName} />
+            <RecommendationForm clientId={id} firstName={firstName} canEmail={canEmail} />
+            {emailConfigured() && !canEmail && !c.archived_at && (
+              <p className="mt-3 text-xs text-ink-soft">{firstName || "This client"} has turned off email notes, so nothing will be emailed.</p>
+            )}
           </div>
           <div>
             <h3 className="eyebrow mb-4">Sent</h3>

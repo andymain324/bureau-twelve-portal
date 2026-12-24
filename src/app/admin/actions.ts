@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
+import { latestEstimate } from "@/lib/collection";
+import type { MarketEstimate } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { refreshEstimate } from "@/lib/estimates";
+import { callInvitations, siteOrigin } from "@/lib/invitations";
+import { sendClientNotice, type NoticeKind } from "@/lib/notify";
 import { cleanIncludes } from "@/lib/watch-options";
 
 // Every action re-checks that the caller is Andy. The database's own rules
@@ -39,7 +42,7 @@ const refresh = (clientId: string) => {
   revalidatePath(`/admin/clients/${clientId}`);
   revalidatePath("/admin");
 };
-export type Result = { error: string | null };
+export type Result = { error: string | null; emailed?: boolean };
 const fail = (e: { message: string } | null): Result => ({ error: e ? e.message : null });
 
 // ---------- Client profile ----------
@@ -71,20 +74,10 @@ export async function updateClientProfile(clientId: string, f: FormData): Promis
 }
 
 // ---------- Inviting clients ----------
-/** Where the invitation link should land: this site's own "choose your password" page. */
-async function welcomeUrl() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "clients.bureautwelve.com";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}/auth/welcome`;
-}
-
-/** Sends the invitation through the admin-only `invite-client` function (which holds Supabase's secret key). */
+/** Emails a one-week invitation through the `client-invitations` function (which holds Supabase's secret key). */
 async function sendInvite(email: string, fullName: string): Promise<{ id: string | null; error: string | null }> {
-  const supabase = await db();
-  const { data, error } = await supabase.functions.invoke("invite-client", {
-    body: { email, full_name: fullName, redirect_to: await welcomeUrl() },
-  });
+  await requireAdmin();
+  const { data, error } = await callInvitations({ action: "send", email, full_name: fullName, site: await siteOrigin() });
   if (error) {
     let message = "The invitation could not be sent. Please try again.";
     try {
@@ -129,6 +122,7 @@ export async function resendInvite(clientId: string): Promise<Result> {
   const { data } = await supabase.from("profiles").select("email, full_name, role").eq("id", clientId).single();
   if (!data || data.role !== "client") return { error: "Client not found." };
   const r = await sendInvite(data.email, data.full_name);
+  revalidatePath("/admin", "layout");
   return { error: r.error };
 }
 
@@ -350,7 +344,17 @@ export async function addRecommendation(clientId: string, photoPath: string | nu
     .from("recommendations")
     .insert({ client_id: clientId, description, price: num(f, "price"), why_note: why, photo_path: photoPath });
   refresh(clientId);
-  return fail(error);
+  if (error) return fail(error);
+  const emailed = f.get("notify") === "on" ? await queueNotice(supabase, clientId, "recommendation") : false;
+  return { error: null, emailed };
+}
+
+/** Email the client a discreet "something new" note, after the response, unless they've turned these off. */
+async function queueNotice(supabase: Awaited<ReturnType<typeof createClient>>, clientId: string, kind: NoticeKind) {
+  const { data: c } = await supabase.from("profiles").select("email, full_name, email_updates, archived_at").eq("id", clientId).single();
+  if (!c?.email || !c.email_updates || c.archived_at) return false;
+  after(() => sendClientNotice(c, kind));
+  return true;
 }
 export async function deleteRecommendation(clientId: string, id: string): Promise<Result> {
   const supabase = await db();
@@ -383,11 +387,59 @@ export async function refreshWatchEstimate(clientId: string, watchId: string): P
   return r;
 }
 
-/** Refresh every watch for a client in the background. */
+/** "13,500", "$13,500" or "13.5k". Null if it isn't clearly an amount. */
+function parseMoney(raw: string) {
+  const m = /^\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(k?)$/i.exec(raw.trim());
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1);
+  return n > 0 && n < 1e9 ? Math.round(n) : null;
+}
+
+/** `typed` hands back what was entered when it could not be saved, so nothing has to be retyped. */
+export type ValueState = { error: string | null; saved: number; typed?: { low: string; high: string } };
+
+/** Andy sets or corrects the market estimate the client sees. It replaces the automatic one until he refreshes it. */
+export async function setMarketValue(clientId: string, watchId: string, prev: ValueState, f: FormData): Promise<ValueState> {
+  const supabase = await db();
+  const rawLow = String(f.get("low") ?? "").trim();
+  const rawHigh = String(f.get("high") ?? "").trim();
+  const no = (error: string): ValueState => ({ error, saved: 0, typed: { low: rawLow, high: rawHigh } });
+  const from = parseMoney(rawLow);
+  const to = rawHigh ? parseMoney(rawHigh) : from;
+  if (from == null || to == null) return no("Please enter an amount in dollars, such as 13,500.");
+  const [low, high] = from <= to ? [from, to] : [to, from];
+  const { data, error: readError } = await supabase
+    .from("market_estimates")
+    .select("id, liquidity, time_to_sell, by_andy, created_at")
+    .eq("watch_id", watchId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (readError) return no("Could not save the value. Please try again.");
+  const last = data?.[0];
+  const now = new Date().toISOString();
+  const figures = { retail_estimate: (low + high) / 2, retail_low: low, retail_high: high, created_at: now };
+  // A second go on the same day is a correction, not a new point in the watch's history.
+  const { error } =
+    last?.by_andy && last.created_at.slice(0, 10) === now.slice(0, 10)
+      ? await supabase.from("market_estimates").update(figures).eq("id", last.id)
+      : await supabase.from("market_estimates").insert({
+          watch_id: watchId,
+          ...figures,
+          by_andy: true,
+          liquidity: last?.liquidity ?? null,
+          time_to_sell: last?.time_to_sell ?? null,
+        });
+  if (error) return no("Could not save the value. Please try again.");
+  refresh(clientId);
+  revalidatePath("/admin/values");
+  return { error: null, saved: prev.saved + 1 };
+}
+
+/** Refresh a client's automatic estimates in the background. Values Andy set himself are left alone. */
 export async function refreshClientEstimates(clientId: string): Promise<Result> {
   const supabase = await db();
-  const { data } = await supabase.from("watches").select("id").eq("client_id", clientId);
-  const ids = (data ?? []).map((w) => w.id as string);
+  const { data } = await supabase.from("watches").select("id, market_estimates(*)").eq("client_id", clientId);
+  const ids = (data ?? []).filter((w) => !latestEstimate(w.market_estimates as MarketEstimate[])?.by_andy).map((w) => w.id as string);
   after(async () => {
     for (const id of ids) await refreshEstimate(id);
   });
@@ -401,6 +453,11 @@ export async function saveCashOffer(clientId: string, watchId: string, f: FormDa
   if (amount == null) {
     await supabase.from("cash_offers").delete().eq("watch_id", watchId);
   } else if (amount >= 0) {
+    const { data: before } = await supabase.from("cash_offers").select("amount, show_to_client").eq("watch_id", watchId).maybeSingle();
+    const show = f.get("show_to_client") === "on";
+    // Email only when an offer newly becomes visible or its amount changes while visible.
+    const news = show && (!before?.show_to_client || Number(before.amount) !== amount);
+    if (news && f.get("notify") === "on") await queueNotice(supabase, clientId, "cash_offer");
     await supabase.from("cash_offers").upsert({
       watch_id: watchId,
       amount,

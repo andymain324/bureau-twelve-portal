@@ -22,12 +22,12 @@ export function LoginForm() {
       {state.error && <p className="text-sm text-brass-300">{state.error}</p>}
       <button
         disabled={pending}
-        className="w-full border border-brass-400 py-3 text-xs tracking-[0.3em] uppercase text-brass-300 transition hover:bg-brass-400 hover:text-forest-950 disabled:opacity-50"
+        className="w-full border border-brass-400 py-3 text-xs tracking-[0.18em] uppercase text-brass-300 transition hover:bg-brass-400 hover:text-forest-950 disabled:opacity-50"
       >
         {pending ? "Entering…" : "Enter"}
       </button>
       <div className="text-center">
-        <Link href="/auth/forgot" className="text-[0.62rem] tracking-[0.25em] uppercase text-cream-50/50 hover:text-cream-50">
+        <Link href="/auth/forgot" className="text-[0.72rem] tracking-[0.18em] uppercase text-cream-50/75 hover:text-cream-50">
           Forgot password?
         </Link>
       </div>

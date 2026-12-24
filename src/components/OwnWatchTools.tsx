@@ -10,7 +10,7 @@ export function OwnWatchTools({ watch, clientId }: { watch: WatchWithDetails; cl
   const mine = watch.watch_files.filter((f) => f.uploaded_by === clientId);
   return (
     <details className="group border-t hairline pt-5">
-      <summary className="cursor-pointer list-none text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">
+      <summary className="cursor-pointer list-none text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 hover:text-ink">
         <span className="group-open:hidden">{watch.added_by_client ? "Photos, papers & details" : "Add photos or papers"}</span>
         <span className="hidden group-open:inline">Close</span>
       </summary>
@@ -37,7 +37,7 @@ export function OwnWatchTools({ watch, clientId }: { watch: WatchWithDetails; cl
             <form action={updateOwnWatch.bind(null, watch.id)} className="space-y-6">
               <OwnWatchFields w={watch} />
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <button className="bg-forest-900 px-6 py-2.5 text-[0.65rem] tracking-[0.25em] uppercase text-brass-300 transition hover:bg-forest-800">
+                <button className="bg-forest-900 px-6 py-2.5 text-[0.72rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800">
                   Save details
                 </button>
                 <ConfirmDelete
