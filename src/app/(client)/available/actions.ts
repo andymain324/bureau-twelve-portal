@@ -13,7 +13,7 @@ export async function expressInterest(pieceId: string): Promise<{ error: string 
   const me = await requireClient();
   const piece = await getPiece(pieceId);
   if (piece === undefined) return { error: "The inventory is being refreshed. Please try again in a moment." };
-  if (piece === null) return { error: "This piece is no longer available. Andy can tell you more." };
+  if (piece === null) return { error: "This piece is no longer available. We can tell you more." };
   const supabase = await createClient();
   const message = interestMessage(piece);
   const { data: existing } = await supabase

@@ -44,10 +44,10 @@ export function RecResponseButtons({ id, value, compact = false }: { id: string;
       </div>
       <p className={`mt-3 text-xs text-ink-soft ${compact ? "hidden" : ""}`}>
         {current === "interested"
-          ? "Andy will see that you're interested and be in touch."
+          ? "We'll see that you're interested and be in touch."
           : current === "pass"
             ? "Noted. You can change your mind at any time."
-            : "Your answer goes only to Andy."}
+            : "Your answer stays between you and Bureau Twelve."}
       </p>
       {error && <p className="mt-2 text-xs text-red-800">{error}</p>}
     </div>

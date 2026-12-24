@@ -19,7 +19,7 @@ export default async function LoginPage({
         <p className="mt-8 text-[0.72rem] tracking-[0.45em] uppercase text-brass-300">Private Client Suite</p>
         <div className="mx-auto my-10 h-px w-16 bg-brass-400/50" />
         {inactive && (
-          <p className="mb-8 text-sm text-cream-50/80">This suite is no longer active. Please contact Andy.</p>
+          <p className="mb-8 text-sm text-cream-50/80">This suite is no longer active. Please get in touch with us.</p>
         )}
         <div className="text-left">
           <LoginForm />

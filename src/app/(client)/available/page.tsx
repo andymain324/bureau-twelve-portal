@@ -107,7 +107,7 @@ export default async function AvailablePage({ searchParams }: { searchParams: Pr
         <div className="eyebrow">Available Now</div>
         <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">The current selection.</h1>
         <p className="mt-4 font-serif text-xl italic text-ink-soft">
-          Andy&rsquo;s inventory as it stands today, kept up to date as pieces arrive and find new homes. If something catches your eye, let Andy know.
+          Our inventory as it stands today, kept up to date as pieces arrive and find new homes. If something catches your eye, let us know.
         </p>
       </section>
 

@@ -11,7 +11,7 @@ export function InterestButton({ pieceId, sent: alreadySent = false, compact = f
   if (sent)
     return (
       <p className={`font-serif italic text-forest-800 ${compact ? "text-sm" : "text-base"}`}>
-        Andy has your note and will be in touch.
+        We have your note and will be in touch.
       </p>
     );
   return (

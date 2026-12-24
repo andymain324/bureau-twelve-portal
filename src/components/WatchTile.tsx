@@ -45,7 +45,7 @@ export function WatchTile({ watch, urls }: { watch: WatchWithDetails; urls: Map<
 
         {offer && (
           <div className="mt-4 bg-forest-950 px-4 py-3 text-cream-50">
-            <div className="text-[0.7rem] tracking-[0.2em] uppercase text-brass-300">Andy&rsquo;s cash offer</div>
+            <div className="text-[0.7rem] tracking-[0.2em] uppercase text-brass-300">Our cash offer</div>
             <div className="mt-0.5 font-serif text-lg tabular-nums">{formatMoney(offer.amount)}</div>
           </div>
         )}

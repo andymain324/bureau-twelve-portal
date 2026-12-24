@@ -18,7 +18,7 @@ const CHOICES: { type: Choice; title: string; line: string; prompt: string; watc
     type: "cash_offer",
     title: "Request a cash offer",
     line: "A discreet, no-obligation offer on a piece you own.",
-    prompt: "Anything Andy should know: condition, timing, what you hope for.",
+    prompt: "Anything we should know: condition, timing, what you hope for.",
     watchLabel: "Which piece?",
   },
   {
@@ -71,7 +71,7 @@ export function ContactForm({ watches }: { watches: WatchOption[] }) {
 
       {justSent && !active && (
         <p className="mt-10 border hairline bg-cream-50 p-8 text-center font-serif text-xl italic text-forest-800">
-          Thank you. Andy has your note and will be in touch personally.
+          Thank you. We have your note and will be in touch personally.
         </p>
       )}
 
@@ -106,7 +106,7 @@ export function ContactForm({ watches }: { watches: WatchOption[] }) {
               disabled={pending}
               className="bg-forest-900 px-8 py-3 text-[0.75rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
             >
-              {pending ? "Sending…" : "Send to Andy"}
+              {pending ? "Sending…" : "Send"}
             </button>
             <button type="button" onClick={() => setChoice(null)} className="text-[0.72rem] tracking-[0.2em] uppercase text-ink-soft hover:text-ink">
               Cancel

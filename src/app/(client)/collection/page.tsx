@@ -108,7 +108,7 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
         <OwnWatchForm clientId={profile.id} startOpen={watches.length === 0 || params.add === "1"} />
       </div>
       <p className="mt-12 text-center text-xs text-ink-soft">
-        Market estimates are indicative only. Andy&rsquo;s cash offers are firm until their expiry date.
+        Market estimates are indicative only. Our cash offers are firm until their expiry date.
       </p>
     </div>
   );

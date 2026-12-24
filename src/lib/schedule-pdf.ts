@@ -203,8 +203,8 @@ async function render(
 
   // ---- Closing note ----
   const note = [
-    "Market estimates are Bureau Twelve's conservative retail ranges, drawn from the market or set by Andy personally. They are indicative only, are not an offer, and are not a formal insurance appraisal. Your insurer may ask for a formal appraisal or for the original purchase documents.",
-    withSerials ? "Serial numbers are included at your request. Please keep this document private." : "Serial numbers are not printed on this copy. Andy can provide a copy with serial numbers on request.",
+    "Market estimates are Bureau Twelve's conservative retail ranges, drawn from the market or set personally by Bureau Twelve. They are indicative only, are not an offer, and are not a formal insurance appraisal. Your insurer may ask for a formal appraisal or for the original purchase documents.",
+    withSerials ? "Serial numbers are included at your request. Please keep this document private." : "Serial numbers are not printed on this copy. We can provide a copy with serial numbers on request.",
   ];
   const noteLines = note.flatMap((p) => [...wrap(p, fonts.sans, 8, W - 2 * M), ""]);
   if (y - noteLines.length * 11 < M + 30) next();

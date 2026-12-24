@@ -153,7 +153,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
           {offers.length > 0 && (
             <Link href="/collection" className="block border-x border-b hairline bg-cream-50 px-8 py-4 text-sm text-ink hover:bg-cream-100 lg:px-12">
-              <span className="eyebrow mr-3">From Andy</span>
+              <span className="eyebrow mr-3">Our offer</span>
               {offers.length === 1
                 ? `A cash offer of ${formatMoney(offers[0].cash_offers?.amount)} on your ${offers[0].brand} ${offers[0].model}.`
                 : `Cash offers on ${offers.length} of your pieces.`}
@@ -178,7 +178,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <p className="mt-3 font-serif italic leading-relaxed text-ink-soft">&ldquo;{latestRec.why_note}&rdquo;</p>
             </>
           ) : (
-            <p className="text-sm text-ink-soft">Andy&rsquo;s recommendations for you will appear here.</p>
+            <p className="text-sm text-ink-soft">Our recommendations for you will appear here.</p>
           )}
         </div>
 
@@ -198,12 +198,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-ink-soft">Which watch have you always wanted? Add it, and Andy will look out for it.</p>
+            <p className="text-sm text-ink-soft">Which watch have you always wanted? Add it, and we&rsquo;ll look out for it.</p>
           )}
         </div>
 
         <div>
-          <SectionHead title="With Andy" href="/contact" link="Contact" />
+          <SectionHead title="With your concierge" href="/contact" link="Contact" />
           {requests.length > 0 ? (
             <>
               {openRequests > 0 && <p className="mb-3 text-xs text-brass-600">{openRequests} open</p>}
@@ -217,7 +217,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </ul>
             </>
           ) : (
-            <p className="text-sm text-ink-soft">Questions, cash offers and trades. Andy replies personally.</p>
+            <p className="text-sm text-ink-soft">Questions, cash offers and trades. Every note gets a personal reply.</p>
           )}
         </div>
       </section>
