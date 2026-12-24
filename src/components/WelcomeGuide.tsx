@@ -47,7 +47,7 @@ const STEPS = [
   {
     label: "My Wishlist and Concierge",
     title: "Tell us what you’re looking for.",
-    text: "Add the watches you hope to find, mark your priority, and we’ll source them when you’re ready. You can also name the one you would wait for: your Grail. For anything else, leave a note with your concierge.",
+    text: "Add the watches you hope to find, mark your priority, and we’ll source them when you’re ready. Also, you’ll name your North Star timepiece: your Grail. For anything else, leave a note with your concierge.",
   },
 ];
 
