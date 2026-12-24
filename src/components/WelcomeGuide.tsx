@@ -52,7 +52,7 @@ const STEPS = [
 ];
 
 /** One-time tour for a new client. It ends by inviting them to add their first watch. */
-export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; hasWatches: boolean }) {
+export function WelcomeGuide({ firstName }: { firstName: string }) {
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -117,7 +117,7 @@ export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; has
               : step === 0
                 ? `Welcome${firstName ? `, ${firstName}` : ""}.`
                 : last
-                  ? `Now, your ${hasWatches ? "next" : "first"} watch.`
+                  ? "Start adding your collection."
                   : page!.title}
           </h2>
           <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-cream-50/80">
@@ -139,7 +139,7 @@ export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; has
           ) : last ? (
             <>
               <button type="button" onClick={() => leave("/collection?add=1")} className={`${primary} w-full sm:w-auto`}>
-                {hasWatches ? "Add my next watch" : "Add my first watch"}
+                Add my first watch
               </button>
               <button type="button" disabled={busy} onClick={ask} className={quiet}>
                 {busy ? "One moment…" : "I’d rather you did it for me"}
