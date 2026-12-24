@@ -117,9 +117,7 @@ export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; has
               : step === 0
                 ? `Welcome${firstName ? `, ${firstName}` : ""}.`
                 : last
-                  ? hasWatches
-                    ? "Your suite is ready."
-                    : "Now, your first watch."
+                  ? `Now, your ${hasWatches ? "next" : "first"} watch.`
                   : page!.title}
           </h2>
           <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-cream-50/80">
@@ -128,9 +126,7 @@ export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; has
               : step === 0
                 ? "This is your private suite at Bureau Twelve. Allow us a minute to show you around."
                 : last
-                  ? hasWatches
-                    ? "Your collection is already here. Take a look, and add anything that’s missing."
-                    : "A photo and the reference are all you need to begin. We’ll help with the details."
+                  ? "A photo and the reference are all you need to begin. We’ll help with the details."
                   : page!.text}
           </p>
         </div>
@@ -142,14 +138,12 @@ export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; has
             </button>
           ) : last ? (
             <>
-              <button type="button" onClick={() => leave(hasWatches ? "/collection" : "/collection?add=1")} className={`${primary} w-full sm:w-auto`}>
-                {hasWatches ? "View my collection" : "Add my first watch"}
+              <button type="button" onClick={() => leave("/collection?add=1")} className={`${primary} w-full sm:w-auto`}>
+                {hasWatches ? "Add my next watch" : "Add my first watch"}
               </button>
-              {!hasWatches && (
-                <button type="button" disabled={busy} onClick={ask} className={quiet}>
-                  {busy ? "One moment…" : "I’d rather Andy did it for me"}
-                </button>
-              )}
+              <button type="button" disabled={busy} onClick={ask} className={quiet}>
+                {busy ? "One moment…" : "I’d rather Andy did it for me"}
+              </button>
               <button type="button" onClick={() => leave()} className={quiet}>
                 Look around first
               </button>
