@@ -265,6 +265,8 @@ Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). D
 - URL `https://kbyczewwcfvnudlsgydb.supabase.co`; the app uses the publishable key (`sb_publishable_...`) via env vars.
 - Applied migrations (Dec 13 2026, via the Supabase connector): phase1_schema, wishlist_queue_and_twelve_cap,
   tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive; Dec 17: admin_tasks, task_buckets_priority (Andy approved); activity_and_auto_tasks, two_step_signin, email_updates (Andy approved, Dec 17). Seed applied. Privacy test 158/158 on the live project (Dec 17, after two_step_signin).
+  Dec 24: invitations_and_welcome, andy_values applied and Edge Function `client-invitations` deployed (Andy: "put it all live now").
+  Privacy test 178/178 locally; **still to run on the live project** (the connector asks Andy to confirm it).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
 
@@ -273,6 +275,7 @@ Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). D
 - Env vars set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; Dec 14: `ANTHROPIC_API_KEY`, `CRON_SECRET` (Production + Preview).
 - Phase 1 work lives on branch `phase-1` → Vercel preview deployments (behind Vercel login) for Andy's testing.
   `main` gets Phase 1 only after Andy signs off (two-client security test).
+- Dec 24 2026: launch version merged to `main` (PR #7, includes #5 and #6), Andy's go-ahead on the decision card.
 - Dec 14 2026: design polish pass + Intelligence merged to `main` (PR #2, Andy's "Put it live"), live at clients.bureautwelve.com.
   `phase-1` continues as the working branch (main merged back in); merges to `main` always need Andy's go-ahead.
 
