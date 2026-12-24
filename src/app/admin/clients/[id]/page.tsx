@@ -8,6 +8,7 @@ import { WishPhoto } from "@/components/WishPhoto";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { TierFields } from "@/components/admin/TierFields";
 import { ClientAccessControls } from "@/components/admin/ClientAccessControls";
+import { ValueForm } from "@/components/admin/ValueForm";
 import { AdminIntelligence } from "@/components/Intelligence";
 import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
@@ -16,7 +17,7 @@ import { emailConfigured } from "@/lib/notify";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { TaskList } from "@/components/admin/TaskList";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
-import { collectionTotal, latestEstimate, latestValuation, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
+import { estimatedTotal, formatRange, latestEstimate, marketEstimate, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
 import { formatDate, formatLastSeen, formatMoney, invitationLine } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -78,6 +79,9 @@ function WishFields({ w }: { w?: WishlistItem }) {
 // Estimate refreshes and look-ups run as server actions from this page.
 export const maxDuration = 300;
 
+/** Trade figures only come with automatic estimates, so show the newest of those even after Andy sets a value. */
+const tradeSource = (w: WatchWithDetails) => latestEstimate(w.market_estimates.filter((e) => !e.by_andy));
+
 const defaultExpiry = () => new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
 
 export default async function AdminClientPage({
@@ -113,7 +117,7 @@ export default async function AdminClientPage({
     ? await supabase.from("watch_private").select("*").in("watch_id", watches.map((w) => w.id))
     : { data: [] };
   const priv = new Map(((privRows ?? []) as Private[]).map((p) => [p.watch_id, p]));
-  const estimateIds = watches.map((w) => latestEstimate(w.market_estimates)?.id).filter((x): x is string => !!x);
+  const estimateIds = watches.map((w) => tradeSource(w)?.id).filter((x): x is string => !!x);
   const { data: tradeRows } = estimateIds.length
     ? await supabase.from("market_estimates_trade").select("*").in("estimate_id", estimateIds)
     : { data: [] };
@@ -124,7 +128,7 @@ export default async function AdminClientPage({
   const watchName = new Map(watches.map((w) => [w.id, `${w.brand} ${w.model}`]));
   const firstName = c.full_name.split(" ")[0];
   const canEmail = emailConfigured() && c.email_updates !== false && !c.archived_at;
-  const { total } = collectionTotal(watches);
+  const { total, counted, of } = estimatedTotal(watches);
   const { data: twelveRows } = await supabase.from("profiles").select("member_number").eq("tier", "the_twelve").neq("id", id);
   const twelveTaken = (twelveRows ?? []).map((r) => r.member_number as number).filter(Boolean);
   const { data: inviteRows } = await supabase
@@ -179,7 +183,8 @@ export default async function AdminClientPage({
           </div>
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
-            <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{formatMoney(total)}</div>
+            <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{counted > 0 ? formatMoney(total) : "To be valued"}</div>
+            {counted > 0 && counted < of && <div className="text-xs text-brass-600">{of - counted} of {of} pieces still to value</div>}
             <div className="mt-3 text-[0.72rem] tracking-[0.2em] uppercase">
               <span className="text-ink-soft">Collection schedule PDF: </span>
               <a href={`/admin/clients/${id}/schedule`} download className="text-brass-600 hover:text-ink">Client copy</a>
@@ -246,12 +251,13 @@ export default async function AdminClientPage({
         <div className="space-y-10">
           {watches.map((w) => {
             const p = priv.get(w.id);
-            const latest = latestValuation(w.valuations);
+            const m = marketEstimate(w);
+            const tradeFrom = tradeSource(w);
             const history = sortedValuations(w.valuations).reverse();
             const est = latestEstimate(w.market_estimates);
             const offer = w.cash_offers;
             return (
-              <article key={w.id} className="border-b hairline pb-10 last:border-0 last:pb-0">
+              <article key={w.id} id={`watch-${w.id}`} className="scroll-mt-24 border-b hairline pb-10 last:border-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="eyebrow">
@@ -268,8 +274,8 @@ export default async function AdminClientPage({
                     </p>
                   </div>
                   <div className="text-right">
-                    <div className="font-serif text-2xl tabular-nums text-ink">{formatMoney(latest?.estimated_value)}</div>
-                    <div className="text-xs text-ink-soft">{latest ? formatDate(latest.valued_on) : "No valuation"}</div>
+                    <div className="font-serif text-2xl tabular-nums text-ink">{m ? formatRange(m.low, m.high) : "To be valued"}</div>
+                    <div className="text-xs text-ink-soft">{m ? `${m.estimate.by_andy ? "Set by you" : "Automatic"}, ${formatDate(m.date)}` : "The client sees “Estimate to come”"}</div>
                     <div className="mt-2 inline-block border hairline px-3 py-1 text-[0.72rem] tracking-[0.2em] uppercase text-brass-600">
                       Client says: {SIGNAL_LABEL[w.signals?.status ?? "keep"]}
                     </div>
@@ -282,12 +288,15 @@ export default async function AdminClientPage({
                       <h4 className="eyebrow">Bureau Twelve Intelligence</h4>
                       <ActionButton
                         action={A.refreshWatchEstimate.bind(null, id, w.id)}
-                        label={est ? "Refresh now" : "Estimate now"}
+                        label={est?.by_andy ? "Go back to automatic" : est ? "Refresh now" : "Estimate now"}
                         busyLabel="Searching the market… up to a minute"
                         doneLabel="Updated."
                       />
                     </div>
-                    <AdminIntelligence estimate={est} trade={est ? trades.get(est.id) ?? null : null} />
+                    <AdminIntelligence estimate={est} trade={tradeFrom ? trades.get(tradeFrom.id) ?? null : null} />
+                    <div className="mt-5">
+                      <ValueForm clientId={id} watchId={w.id} low={m?.low} high={m?.high} />
+                    </div>
                     <form action={A.saveWatchNote.bind(null, id, w.id)} className="mt-5 flex flex-wrap items-end gap-4">
                       <Field
                         label="Your note under the estimate (client sees)"
@@ -320,7 +329,7 @@ export default async function AdminClientPage({
 
                 <div className="mt-6 grid gap-8 lg:grid-cols-2">
                   <div>
-                    <h4 className="eyebrow mb-3">Your valuations · private, not shown to client</h4>
+                    <h4 className="eyebrow mb-3">Your private valuations · the client never sees these</h4>
                     <ul className="space-y-2 text-sm">
                       {history.map((v) => (
                         <li key={v.id} className="flex items-baseline justify-between gap-3">
@@ -332,9 +341,9 @@ export default async function AdminClientPage({
                       ))}
                     </ul>
                     <form action={A.addValuation.bind(null, id, w.id)} className="mt-4 grid items-end gap-4 sm:grid-cols-[1fr_1fr_2fr_auto]">
-                      <Field label="New estimate" name="estimated_value" required placeholder="USD" />
+                      <Field label="Private valuation" name="estimated_value" required placeholder="USD" />
                       <Field label="Date" name="valued_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
-                      <Field label="Note to client" name="note" />
+                      <Field label="Private note" name="note" />
                       <SaveButton>Add</SaveButton>
                     </form>
                   </div>

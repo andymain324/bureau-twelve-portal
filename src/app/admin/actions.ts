@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
+import { latestEstimate } from "@/lib/collection";
+import type { MarketEstimate } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { refreshEstimate } from "@/lib/estimates";
 import { callInvitations, siteOrigin } from "@/lib/invitations";
@@ -385,11 +387,59 @@ export async function refreshWatchEstimate(clientId: string, watchId: string): P
   return r;
 }
 
-/** Refresh every watch for a client in the background. */
+/** "13,500", "$13,500" or "13.5k". Null if it isn't clearly an amount. */
+function parseMoney(raw: string) {
+  const m = /^\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(k?)$/i.exec(raw.trim());
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1);
+  return n > 0 && n < 1e9 ? Math.round(n) : null;
+}
+
+/** `typed` hands back what was entered when it could not be saved, so nothing has to be retyped. */
+export type ValueState = { error: string | null; saved: number; typed?: { low: string; high: string } };
+
+/** Andy sets or corrects the market estimate the client sees. It replaces the automatic one until he refreshes it. */
+export async function setMarketValue(clientId: string, watchId: string, prev: ValueState, f: FormData): Promise<ValueState> {
+  const supabase = await db();
+  const rawLow = String(f.get("low") ?? "").trim();
+  const rawHigh = String(f.get("high") ?? "").trim();
+  const no = (error: string): ValueState => ({ error, saved: 0, typed: { low: rawLow, high: rawHigh } });
+  const from = parseMoney(rawLow);
+  const to = rawHigh ? parseMoney(rawHigh) : from;
+  if (from == null || to == null) return no("Please enter an amount in dollars, such as 13,500.");
+  const [low, high] = from <= to ? [from, to] : [to, from];
+  const { data, error: readError } = await supabase
+    .from("market_estimates")
+    .select("id, liquidity, time_to_sell, by_andy, created_at")
+    .eq("watch_id", watchId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (readError) return no("Could not save the value. Please try again.");
+  const last = data?.[0];
+  const now = new Date().toISOString();
+  const figures = { retail_estimate: (low + high) / 2, retail_low: low, retail_high: high, created_at: now };
+  // A second go on the same day is a correction, not a new point in the watch's history.
+  const { error } =
+    last?.by_andy && last.created_at.slice(0, 10) === now.slice(0, 10)
+      ? await supabase.from("market_estimates").update(figures).eq("id", last.id)
+      : await supabase.from("market_estimates").insert({
+          watch_id: watchId,
+          ...figures,
+          by_andy: true,
+          liquidity: last?.liquidity ?? null,
+          time_to_sell: last?.time_to_sell ?? null,
+        });
+  if (error) return no("Could not save the value. Please try again.");
+  refresh(clientId);
+  revalidatePath("/admin/values");
+  return { error: null, saved: prev.saved + 1 };
+}
+
+/** Refresh a client's automatic estimates in the background. Values Andy set himself are left alone. */
 export async function refreshClientEstimates(clientId: string): Promise<Result> {
   const supabase = await db();
-  const { data } = await supabase.from("watches").select("id").eq("client_id", clientId);
-  const ids = (data ?? []).map((w) => w.id as string);
+  const { data } = await supabase.from("watches").select("id, market_estimates(*)").eq("client_id", clientId);
+  const ids = (data ?? []).filter((w) => !latestEstimate(w.market_estimates as MarketEstimate[])?.by_andy).map((w) => w.id as string);
   after(async () => {
     for (const id of ids) await refreshEstimate(id);
   });

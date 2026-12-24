@@ -1,10 +1,11 @@
 import { formatDate, formatMoney } from "@/lib/format";
 import { CashOfferButton } from "@/components/CashOfferButton";
-import { estimateHistory, formatRange, liveOffer } from "@/lib/collection";
+import { estimateHistory, formatRange, liveOffer, marketEstimate } from "@/lib/collection";
 import { Sparkline } from "@/components/Sparkline";
 import { LIQUIDITY_LABEL, type CashOffer, type MarketEstimate, type TradeEstimate } from "@/lib/types";
 
 export const AI_DISCLAIMER = "Automated estimate from public market data, refreshed monthly. Indicative only, not an offer.";
+export const ANDY_DISCLAIMER = "Valued personally by Andy. Indicative only, not an offer.";
 
 const range = (lo: number | null, hi: number | null) =>
   lo != null && hi != null ? `${formatMoney(lo)} – ${formatMoney(hi)}` : null;
@@ -75,8 +76,13 @@ export function MarketEstimateBlock({
         </p>
       )}
       <p className="mt-4 text-[0.72rem] leading-relaxed text-ink-soft">
-        {estimate ? <>Updated {formatDate(estimate.created_at.slice(0, 10))}. </> : null}
-        {AI_DISCLAIMER}
+        {hasRange ? (
+          <>
+            Updated {formatDate(estimate.created_at.slice(0, 10))}. {estimate.by_andy ? ANDY_DISCLAIMER : AI_DISCLAIMER}
+          </>
+        ) : (
+          "This piece is being valued. Its estimate will appear here."
+        )}
       </p>
     </section>
   );
@@ -152,17 +158,18 @@ export function CashOfferPanel({
 /** Admin view: retail and trade side by side. */
 export function AdminIntelligence({ estimate, trade }: { estimate: MarketEstimate | null; trade: TradeEstimate | null }) {
   if (!estimate) return <p className="text-sm text-ink-soft">No estimate yet.</p>;
+  const m = marketEstimate({ market_estimates: [estimate] });
   return (
     <div className="space-y-3 text-sm">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <div className="eyebrow">Retail market estimate · client sees range</div>
-          <div className="mt-1 font-serif text-xl tabular-nums">{formatMoney(estimate.retail_estimate)}</div>
-          <div className="text-xs text-ink-soft">{range(estimate.retail_low, estimate.retail_high)}</div>
+          <div className="eyebrow">{estimate.by_andy ? "Your value" : "Automatic estimate"} · client sees this</div>
+          <div className="mt-1 font-serif text-xl tabular-nums">{m ? formatRange(m.low, m.high) : "No figure found"}</div>
+          {m && <div className="text-xs text-ink-soft">Counts as {formatMoney(m.mid)} in their total</div>}
         </div>
         <div>
           <div className="eyebrow">Trade / dealer · you only</div>
-          <div className="mt-1 font-serif text-xl tabular-nums">{formatMoney(trade?.trade_estimate)}</div>
+          <div className="mt-1 font-serif text-xl tabular-nums">{trade?.trade_estimate != null ? formatMoney(trade.trade_estimate) : "Not available"}</div>
           <div className="text-xs text-ink-soft">{range(trade?.trade_low ?? null, trade?.trade_high ?? null)}</div>
         </div>
       </div>
@@ -175,7 +182,9 @@ export function AdminIntelligence({ estimate, trade }: { estimate: MarketEstimat
       )}
       {estimate.summary && <p className="font-serif italic text-ink-soft">{estimate.summary}</p>}
       {trade?.trade_note && <p className="text-ink-soft"><span className="eyebrow">Trade note · </span>{trade.trade_note}</p>}
-      <p className="text-[0.75rem] text-ink-soft">Updated {formatDate(estimate.created_at.slice(0, 10))}. {AI_DISCLAIMER}</p>
+      <p className="text-[0.75rem] text-ink-soft">{estimate.by_andy
+          ? `Set by you ${formatDate(estimate.created_at.slice(0, 10))}. It stays until you change it; the monthly refresh leaves it alone.`
+          : `Updated ${formatDate(estimate.created_at.slice(0, 10))}, refreshed monthly until you set a value yourself.`}</p>
       <Sources e={estimate} />
     </div>
   );

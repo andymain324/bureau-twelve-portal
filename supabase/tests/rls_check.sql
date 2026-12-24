@@ -230,6 +230,13 @@ begin
   ok := false; begin perform * from public.estimate_queue('', 1, 5); exception when others then ok := true; end;
   reset role;
   insert into results values ('logged-out visitor: cannot use estimate queue without secret', ok);
+  -- Andy's own values (Dec 24 2026): the automatic refresh must never replace one
+  select value into sec from private.app_secrets where name = 'ingest';
+  delete from public.market_estimates where watch_id = my_watch;
+  insert into public.market_estimates (watch_id, retail_estimate, retail_low, retail_high, by_andy, created_at) values (my_watch, 100, 90, 110, false, now() - interval '90 days');
+  select count(*) into n from public.estimate_queue(sec, 30, 50) q where q.watch_id = my_watch; insert into results values ('estimates: an old automatic value is refreshed', n = 1);
+  insert into public.market_estimates (watch_id, retail_estimate, retail_low, retail_high, by_andy, created_at) values (my_watch, 100, 90, 110, true, now() - interval '60 days');
+  select count(*) into n from public.estimate_queue(sec, 30, 50) q where q.watch_id = my_watch; insert into results values ('estimates: a value Andy set is left alone', n = 0);
   -- Invitations (Dec 24 2026): one week, single use, never for someone who already has a login
   update auth.users set email_confirmed_at = null where id = marcus;
   perform public.invitation_issue(marcus, repeat('1', 64), false);

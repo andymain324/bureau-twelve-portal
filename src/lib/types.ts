@@ -80,6 +80,8 @@ export interface MarketEstimate {
   sources: { title: string; url: string }[];
   liquidity: "liquid" | "steady" | "slow" | null;
   time_to_sell: string | null;
+  /** Set by Andy himself rather than automatically. */
+  by_andy: boolean;
   created_at: string;
 }
 

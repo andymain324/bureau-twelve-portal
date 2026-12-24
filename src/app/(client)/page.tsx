@@ -6,8 +6,8 @@ import { Monogram } from "@/components/Monogram";
 import { WelcomeGuide } from "@/components/WelcomeGuide";
 import { WatchFrame } from "@/components/WatchFrame";
 import { requireClient } from "@/lib/auth";
-import { estimatedTotal, formatRange, liveOffer, marketEstimate, photoCrop, signFileUrls, WATCH_SELECT } from "@/lib/collection";
-import { formatDate, formatMoney } from "@/lib/format";
+import { estimatedTotal, formatRange, liveOffer, marketEstimate, photoCrop, signFileUrls, totalBasis, WATCH_SELECT } from "@/lib/collection";
+import { formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
   CONTACT_STATUS_LABEL,
@@ -53,7 +53,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     signFileUrls(supabase, covers.flatMap((c) => (c.path ? [c.path] : []))),
     signFileUrls(supabase, wishes.flatMap((w) => (w.photo_path ? [w.photo_path] : [])), "wishlist-photos"),
   ]);
-  const { total, counted, of, asOf } = estimatedTotal(watches);
+  const value = estimatedTotal(watches);
   const offers = watches.filter((w) => liveOffer(w.cash_offers));
   const awaiting = recs.filter((r) => !r.response);
   const latestRec = awaiting[0] ?? recs[0];
@@ -64,7 +64,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const greeting = newHere ? "Welcome" : "Welcome back";
 
   return (
-    <div className="space-y-16">
+    <div className="space-y-10 sm:space-y-16">
       {showGuide && <WelcomeGuide firstName={firstName} hasWatches={watches.length > 0} />}
       {/* Welcome + client details */}
       <section className="grid items-end gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -114,25 +114,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <section>
           <div className="grid gap-8 bg-forest-950 px-8 py-10 text-cream-50 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center lg:px-12">
             <div>
-              <div className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-300">Estimated collection value</div>
-              {counted > 0 ? (
-                <div className="mt-2 font-serif text-[2.6rem] leading-none tabular-nums">{formatMoney(total)}</div>
+              <div className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-300">{value.counted > 0 && value.counted < value.of ? "Collection value so far" : "Estimated collection value"}</div>
+              {value.counted > 0 ? (
+                <div className="mt-3 font-serif text-[3.2rem] leading-none tabular-nums lg:text-[3.6rem]">{formatMoney(value.total)}</div>
               ) : (
-                <div className="mt-3 font-serif text-2xl italic text-cream-50/80">Estimates to come</div>
+                <div className="mt-3 font-serif text-3xl italic text-cream-50/90">Estimates to come</div>
               )}
-              <p className="mt-3 max-w-xs text-xs leading-relaxed text-cream-50/75">
-                {counted > 0 ? (
-                  <>
-                    Midpoint of Bureau Twelve market estimates
-                    {counted < of ? ` for ${counted} of your ${of} pieces` : ` across your ${of} ${of === 1 ? "piece" : "pieces"}`}
-                    {asOf && <>, latest {formatDate(asOf)}</>}.
-                  </>
-                ) : (
-                  <>
-                    {of} {of === 1 ? "timepiece" : "timepieces"}. Market estimates are being prepared.
-                  </>
-                )}
-              </p>
+              <p className="mt-4 max-w-xs text-[0.8rem] leading-relaxed text-cream-50/80">{totalBasis(value)}</p>
               <Link
                 href="/collection"
                 className="mt-6 inline-block border border-brass-400/60 px-5 py-2.5 text-[0.72rem] tracking-[0.18em] uppercase text-brass-300 hover:border-brass-300 hover:text-cream-50"

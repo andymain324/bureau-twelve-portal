@@ -157,7 +157,16 @@ piece); revisit if he starts holding pieces back from the public page. Photos lo
   `RESEND_API_KEY` and `ANDY_EMAIL` in Vercel; `ANDY_EMAIL` is also the reply-to on client emails.
 - Clients no longer see the estimate's source links (they led to other dealers); Andy still does. Estimates themselves are
   unchanged: Andy is considering a WatchCharts feed instead.
-- Privacy test now 176 checks.
+- **Beta first (Andy, Dec 24):** 5 to 10 clients who already know about it and want to help refine the suite.
+- **Values (Andy, Dec 24 2026; migration `20261224000200_andy_values.sql`):** WatchCharts waits; Andy manages values himself while
+  it's small. `/admin/values` ("Values" in the nav) lists watches needing a value first, then the rest, each with a From/To form
+  (`ValueForm` → `setMarketValue`), also on the client page. Saved as a `market_estimates` row with `by_andy = true`, which the client
+  sees ("Valued personally by Andy") and which counts in their total. The monthly refresh and "Refresh all" skip those watches;
+  "Go back to automatic" replaces it. New client watches still get an automatic starting figure. `estimateHistory` never compares
+  Andy's figures with automatic ones. Admin totals now equal what clients see (`estimatedTotal`); `valuations` stays private and
+  counts nowhere.
+- Badges / grail target ideas: under discussion with Andy, not agreed. Don't build yet.
+- Privacy test now 178 checks.
 
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
 contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),

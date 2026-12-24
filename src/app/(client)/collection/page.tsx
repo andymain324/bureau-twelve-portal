@@ -5,8 +5,8 @@ import { WatchCard } from "@/components/WatchCard";
 import { WatchTile } from "@/components/WatchTile";
 import { cookies } from "next/headers";
 import { requireClient } from "@/lib/auth";
-import { estimatedTotal, signFileUrls, WATCH_SELECT } from "@/lib/collection";
-import { formatDate, formatMoney } from "@/lib/format";
+import { estimatedTotal, signFileUrls, totalBasis, WATCH_SELECT } from "@/lib/collection";
+import { formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { WatchWithDetails } from "@/lib/types";
 
@@ -27,7 +27,7 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
     .order("created_at", { ascending: true });
   const watches = (data ?? []) as WatchWithDetails[];
   const urls = await signFileUrls(supabase, watches.flatMap((w) => w.watch_files.map((f) => f.storage_path)));
-  const { total, counted, of, asOf } = estimatedTotal(watches);
+  const value = estimatedTotal(watches);
   // Open cash-offer requests, so a request already sent shows as sent (only if newer than any posted offer).
   const { data: reqs } = await supabase
     .from("contact_requests")
@@ -55,17 +55,13 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
         </div>
         {watches.length > 0 && (
           <div className="md:text-right">
-            <div className="eyebrow">Estimated collection value</div>
-            {counted > 0 ? (
-              <div className="mt-2 font-serif text-[2.6rem] text-ink tabular-nums">{formatMoney(total)}</div>
+            <div className="eyebrow">{value.counted > 0 && value.counted < value.of ? "Collection value so far" : "Estimated collection value"}</div>
+            {value.counted > 0 ? (
+              <div className="mt-2 font-serif text-[2.6rem] text-ink tabular-nums">{formatMoney(value.total)}</div>
             ) : (
               <div className="mt-2 font-serif text-2xl italic text-ink-soft">Estimates to come</div>
             )}
-            <div className="mt-2 text-xs text-ink-soft">
-              {counted > 0
-                ? `Midpoint of Bureau Twelve market estimates${counted < of ? ` for ${counted} of your ${of} pieces` : ` across your ${of} ${of === 1 ? "piece" : "pieces"}`}${asOf ? `, latest ${formatDate(asOf)}` : ""}.`
-                : `${of} ${of === 1 ? "timepiece" : "timepieces"}. Market estimates are being prepared.`}
-            </div>
+            <p className="mt-2 max-w-sm text-xs leading-relaxed text-ink-soft md:ml-auto">{totalBasis(value)}</p>
           </div>
         )}
       </section>
@@ -112,7 +108,7 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
         <OwnWatchForm clientId={profile.id} startOpen={watches.length === 0 || params.add === "1"} />
       </div>
       <p className="mt-12 text-center text-xs text-ink-soft">
-        Market estimates are automated and indicative only. Andy&rsquo;s cash offers are firm until their expiry date.
+        Market estimates are indicative only. Andy&rsquo;s cash offers are firm until their expiry date.
       </p>
     </div>
   );

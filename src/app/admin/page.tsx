@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AddClientForm } from "@/components/admin/AddClientForm";
-import { collectionTotal } from "@/lib/collection";
+import { estimatedTotal } from "@/lib/collection";
 import { formatDate, formatLastSeen, formatMoney, invitationLine } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { TIER_LABEL, twelveNumber, type Invitation, type Profile, type WatchWithDetails } from "@/lib/types";
@@ -17,7 +17,7 @@ export default async function AdminClientsPage({
   const supabase = await createClient();
   const [{ data: clientRows }, { data: watchRows }, { data: reqRows }, { data: recRows }, { data: taskRows }, { data: inviteRows }] = await Promise.all([
     supabase.from("profiles").select("*").eq("role", "client").order("full_name"),
-    supabase.from("watches").select("id, client_id, valuations(*), market_estimates(id, retail_estimate, created_at)"),
+    supabase.from("watches").select("id, client_id, market_estimates(id, retail_estimate, retail_low, retail_high, by_andy, created_at)"),
     supabase.from("contact_requests").select("client_id, status").neq("status", "closed"),
     supabase.from("recommendations").select("client_id, response"),
     supabase.from("admin_tasks").select("due_on").is("done_at", null),
@@ -30,21 +30,24 @@ export default async function AdminClientsPage({
   const everyone = (clientRows ?? []) as Profile[];
   const clients = everyone.filter((c) => !c.archived_at);
   const archived = everyone.filter((c) => c.archived_at);
-  const watches = (watchRows ?? []) as unknown as (Pick<WatchWithDetails, "id" | "client_id" | "valuations" | "market_estimates">)[];
+  const watches = (watchRows ?? []) as unknown as (Pick<WatchWithDetails, "id" | "client_id" | "market_estimates">)[];
   const openReqs = reqRows ?? [];
   const recs = recRows ?? [];
 
   const rows = clients.map((c) => {
-    const mine = watches.filter((w) => w.client_id === c.id) as WatchWithDetails[];
+    const mine = watches.filter((w) => w.client_id === c.id);
+    const value = estimatedTotal(mine);
     return {
       c,
       count: mine.length,
-      total: collectionTotal(mine).total,
+      total: value.total,
+      toValue: value.of - value.counted,
       open: openReqs.filter((r) => r.client_id === c.id).length,
       interested: recs.filter((r) => r.client_id === c.id && r.response === "interested").length,
     };
   });
   const grand = rows.reduce((s, r) => s + r.total, 0);
+  const toValue = rows.reduce((s, r) => s + r.toValue, 0);
   const twelve = clients.filter((c) => c.tier === "the_twelve").length;
 
   return (
@@ -54,7 +57,7 @@ export default async function AdminClientsPage({
           <div className="eyebrow">Clients</div>
           <h1 className="mt-2 text-[2.6rem] text-ink">The book.</h1>
         </div>
-        <div className="flex gap-12 text-right">
+        <div className="flex flex-wrap gap-x-12 gap-y-6 sm:text-right">
           <div>
             <div className="eyebrow">Clients</div>
             <div className="mt-1 font-serif text-3xl text-ink">{clients.length}</div>
@@ -69,6 +72,10 @@ export default async function AdminClientsPage({
               {openTasks.length}
               {dueNow > 0 && <span className="text-lg text-brass-600"> · {dueNow} due</span>}
             </div>
+          </Link>
+          <Link href="/admin/values" className="group">
+            <div className="eyebrow group-hover:text-ink">To value</div>
+            <div className={`mt-1 font-serif text-3xl ${toValue > 0 ? "text-brass-600" : "text-ink"}`}>{toValue}</div>
           </Link>
           <div>
             <div className="eyebrow">Collections under care</div>
@@ -100,7 +107,7 @@ export default async function AdminClientsPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-brass-500/20">
-              {rows.map(({ c, count, total, open, interested }) => (
+              {rows.map(({ c, count, total, toValue: waiting, open, interested }) => (
                 <tr key={c.id} className="transition hover:bg-cream-100">
                   <td className="px-6 py-5">
                     <Link href={`/admin/clients/${c.id}`} className="font-serif text-xl text-ink hover:text-brass-600">
@@ -114,7 +121,13 @@ export default async function AdminClientsPage({
                     {c.member_since && <div className="text-xs text-ink-soft">since {formatDate(c.member_since)}</div>}
                   </td>
                   <td className="px-6 py-5 tabular-nums">{count}</td>
-                  <td className="px-6 py-5 tabular-nums">{formatMoney(total)}</td>
+                  <td className="px-6 py-5 tabular-nums">
+                    {count > waiting && formatMoney(total)}
+                    {waiting > 0 && (
+                      <Link href="/admin/values" className="block text-xs text-brass-600 hover:text-ink">{waiting} to value</Link>
+                    )}
+                    {count === 0 && <span className="text-ink-soft">No watches yet</span>}
+                  </td>
                   <td className="px-6 py-5">{open > 0 ? <span className="text-brass-600">{open} open</span> : <span className="text-ink-soft">—</span>}</td>
                   <td className="px-6 py-5">{interested > 0 ? <span className="text-brass-600">{interested} piece{interested > 1 ? "s" : ""}</span> : <span className="text-ink-soft">—</span>}</td>
                   <td className={`px-6 py-5 ${quiet(c.last_seen_at) ? "text-brass-600" : "text-ink-soft"}`} title={quiet(c.last_seen_at) ? "Not seen in over 60 days" : undefined}>
