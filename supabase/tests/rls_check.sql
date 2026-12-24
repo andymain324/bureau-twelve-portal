@@ -22,6 +22,16 @@ declare
   marcus  uuid := 'b2b2b2b2-0000-4000-8000-00000000a2a2';
   me uuid; other uuid; other_watch uuid; my_watch uuid; new_watch uuid; g uuid; my_wish uuid; other_wish uuid; owner uuid; n int; ok boolean; who text; sec text;
 begin
+  -- Marcus was emptied on the live project (Dec 24 2026): rows for this test only, rolled back with the rest
+  if not exists (select 1 from public.watches where client_id = marcus and not added_by_client) then
+    insert into public.watches (client_id, brand, model) values (marcus, 'Test', 'Watch') returning id into my_watch;
+    insert into public.signals (watch_id, status) values (my_watch, 'keep');
+    insert into public.valuations (watch_id, estimated_value, valued_on) values (my_watch, 100, current_date);
+    insert into public.wishlist_items (client_id, brand, model) values (marcus, 'Test', 'Wish');
+    insert into public.recommendations (client_id, description, why_note) values (marcus, 'Test', 'Test');
+    insert into public.contact_requests (client_id, type, message) values (marcus, 'question', 'Test');
+    insert into public.watch_private (watch_id, serial) values (my_watch, 'TEST');
+  end if;
   foreach me in array array[eleanor, marcus] loop
     other := case when me = eleanor then marcus else eleanor end;
     who   := case when me = eleanor then 'Eleanor' else 'Marcus' end;

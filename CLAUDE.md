@@ -172,7 +172,7 @@ piece); revisit if he starts holding pieces back from the public page. Photos lo
 - Privacy test then 178 checks (214 with the milestones migration below).
 
 **Milestones, distinctions and the Grail (Andy, Dec 24 2026: "these designs look great, let's implement them"; migration
-`20261224000300_milestones_grail.sql`, NOT YET APPLIED TO THE LIVE PROJECT, needs Andy's go-ahead; until then the screens hide these parts):**
+`20261224000300_milestones_grail.sql`, applied to the live project Dec 24, Andy's "Put it live"):**
 - Tone: understated, never corny. No points, streaks, confetti or comparison with other clients. The Grail must feel big and important, quietly.
 - `milestones` (client_id, kind pieces/value, threshold, watch_id, reached_at, seen_at): pieces 1/3/6/12/24; value $20k/$50k/$100k/$250k/$500k/$1M/$2M/$5M
   (Andy named 20k, 50k, 250k, 500k, 1M "and so on"; the rest were added by Claude). Steps live in the migration AND `src/lib/milestones.ts`: change both.
@@ -275,6 +275,7 @@ Then: two-client security walkthrough with Andy. ✅ **Passed Dec 13 2026** (And
 ## Sample data
 `supabase/seed.sql` creates two fictional clients (password `Fictional-Client-2026`):
 Eleanor Ashby (The Twelve, No. 7) and Marcus Hale (Private Client, no number). Delete them before real clients are invited.
+On the live project Marcus was emptied on Dec 24 (Andy: he should look brand new); the privacy test makes its own rows for him.
 
 ## Live Supabase project
 - Project `bureau-twelve-portal`, ref `kbyczewwcfvnudlsgydb`, region us-east-2.
