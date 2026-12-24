@@ -284,6 +284,7 @@ On the live project Marcus was emptied on Dec 24 (Andy: he should look brand new
   tighten_function_access; Dec 14: client_added_watches, watch_includes, ai_estimates, wishlist_photos, estimate_display, photo_crop, tiers_twelve_numbers, client_archive; Dec 17: admin_tasks, task_buckets_priority (Andy approved); activity_and_auto_tasks, two_step_signin, email_updates (Andy approved, Dec 17). Seed applied. Privacy test 158/158 on the live project (Dec 17, after two_step_signin).
   Dec 24: invitations_and_welcome, andy_values applied and Edge Function `client-invitations` deployed (Andy: "put it all live now").
   Privacy test 178/178 on the live project (Dec 24; Andy must approve the connector's prompt within 60 seconds).
+  Dec 24: milestones_grail applied; privacy test 214/214 on the live project. The approval prompt only appears on Andy's computer, not in the phone app.
   No one is invited until Andy says so; first run a full round of pre-launch checks with Andy (templates pasted, real test invitation).
 - To run the privacy test through the connector, end the DO block with `raise exception 'PRIVACY TEST: ...'` instead
   of begin/rollback + select (the abort undoes everything and the message carries the result).
@@ -294,6 +295,7 @@ On the live project Marcus was emptied on Dec 24 (Andy: he should look brand new
 - Phase 1 work lives on branch `phase-1` → Vercel preview deployments (behind Vercel login) for Andy's testing.
   `main` gets Phase 1 only after Andy signs off (two-client security test).
 - Dec 24 2026: launch version merged to `main` (PR #7, includes #5 and #6), Andy's go-ahead on the decision card.
+  Then PRs #8 ("we" voice), #9 (hand cursor, guide ending) and #10 (milestones, distinctions, the Grail).
 - Dec 14 2026: design polish pass + Intelligence merged to `main` (PR #2, Andy's "Put it live"), live at clients.bureautwelve.com.
   `phase-1` continues as the working branch (main merged back in); merges to `main` always need Andy's go-ahead.
 
