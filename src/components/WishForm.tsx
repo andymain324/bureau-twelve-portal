@@ -16,7 +16,7 @@ export function WishForm() {
   return (
     <form ref={formRef} action={action} className="border hairline bg-cream-50 p-8 lg:p-10">
       <h2 className="text-2xl text-ink">Add a piece you&rsquo;re hoping to find</h2>
-      <p className="mt-1 text-sm text-ink-soft">Andy sees your wishlist and keeps an eye out on your behalf.</p>
+      <p className="mt-1 text-sm text-ink-soft">We&rsquo;ll keep an eye out on your behalf.</p>
       <div className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <label className="block">
           <span className="eyebrow">Brand *</span>

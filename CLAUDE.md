@@ -44,6 +44,10 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   - Forms: hairline inputs, tracked labels, custom radios/selects; no default browser controls; placeholders must fit.
   - Work in small steps; show Andy each screen (screenshots in /mnt/project-files/polish/).
 - **No em dashes (—) in client-facing copy** (Andy, Dec 14: reads as AI-written). Use colons, commas or full stops.
+- **Voice (Andy, Dec 24 2026): the portal speaks as "we" / Bureau Twelve, not "Andy"** (the team will grow; never promise that something goes
+  "only to Andy"). Avoid "I" / "me" for the dealer: buttons use "my" for the client. The nav item is "Concierge", the offer is "Bureau Twelve Cash
+  Offer". Andy's name stays only on what he personally writes or decides: the note on a recommendation, notes on an offer or estimate,
+  "Valued personally by Andy", and the invitation email's signature. Admin screens are unaffected.
 - **Wording (Andy, Dec 14 2026): say "client", never "member"** (login reads "Private Client Suite", Andy Dec 14; the portal is called the Private Client Suite in all client-facing text). A more exclusive
   "private client" layer for The Twelve is a future idea Andy is still shaping; don't build it until Andy defines it.
 

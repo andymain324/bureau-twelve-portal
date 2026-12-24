@@ -13,7 +13,7 @@ export function SignalSelector({ watchId, value }: { watchId: string; value: Sig
 
   return (
     <div>
-      <div className="eyebrow mb-2">Your intention · private to you and Andy</div>
+      <div className="eyebrow mb-2">Your intention · private to you and Bureau Twelve</div>
       <div role="radiogroup" aria-label="Your intention for this watch" className="inline-flex border hairline">
         {OPTIONS.map((opt) => {
           const active = optimistic === opt;

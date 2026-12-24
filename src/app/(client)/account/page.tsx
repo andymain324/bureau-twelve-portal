@@ -24,7 +24,7 @@ export default async function AccountPage() {
         </div>
       </div>
       <p className="mt-8 max-w-md text-sm text-ink-soft">
-        To change your email or contact details, please <Link href="/contact" className="border-b border-brass-400/50 hover:text-ink">let Andy know</Link>.
+        To change your email or contact details, please <Link href="/contact" className="border-b border-brass-400/50 hover:text-ink">let us know</Link>.
       </p>
       <p className="mt-3 text-sm text-ink-soft">
         New here? <Link href="/?tour=1" className="border-b border-brass-400/50 hover:text-ink">Take the tour again</Link>.

@@ -13,17 +13,17 @@ const FROM = process.env.NOTIFY_FROM || "Bureau Twelve <no-reply@bureautwelve.co
 const COPY: Record<NoticeKind, { subject: string; preheader: string; heading: string; body: string; button: string; path: string }> = {
   recommendation: {
     subject: "A piece selected for you",
-    preheader: "Andy has selected a piece with you in mind.",
+    preheader: "We have selected a piece with you in mind.",
     heading: "A piece selected for you",
-    body: "I&rsquo;ve come across a piece I think suits your collection, and I&rsquo;ve set it aside in your suite with a note on why. Have a look when you have a moment.",
+    body: "We&rsquo;ve come across a piece we think suits your collection, and we&rsquo;ve set it aside in your suite with a note on why. Have a look when you have a moment.",
     button: "View Selected For Me",
     path: "/selected",
   },
   cash_offer: {
     subject: "Your cash offer is ready",
-    preheader: "Andy's cash offer is waiting in your suite.",
+    preheader: "Your cash offer is waiting in your suite.",
     heading: "Your cash offer is ready",
-    body: "I&rsquo;ve posted a firm cash offer on one of your pieces. It is paid immediately, with no fees and no waiting for a buyer. The details, and how long the offer stands, are in your suite.",
+    body: "We&rsquo;ve posted a firm cash offer on one of your pieces. It is paid immediately, with no fees and no waiting for a buyer. The details, and how long the offer stands, are in your suite.",
     button: "View my collection",
     path: "/collection",
   },
@@ -78,7 +78,7 @@ export async function sendClientNotice(to: { email: string; full_name: string | 
     ...(andyEmail() ? { reply_to: andyEmail()! } : {}),
     subject: c.subject,
     html: html(c, first),
-    text: `${first ? `${first},\n\n` : ""}${plain(c.body)}\n\n${c.button}: ${SITE}${c.path}\n\nAndy\nBureau Twelve Timepieces\n\nYou can turn these emails off on your Account page in the Private Client Suite.`,
+    text: `${first ? `${first},\n\n` : ""}${plain(c.body)}\n\n${c.button}: ${SITE}${c.path}\n\nBureau Twelve Timepieces\n\nYou can turn these emails off on your Account page in the Private Client Suite.`,
   });
 }
 
@@ -104,8 +104,7 @@ function html(c: (typeof COPY)[NoticeKind], first: string) {
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:34px 0 34px;"><tr><td style="background:#12322a;">
       <a href="${SITE}${c.path}" style="display:inline-block;padding:16px 34px;font-family:${sans};font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:#fcf9f3;text-decoration:none;">${c.button} &rarr;</a>
     </td></tr></table>
-    <p style="margin:0;font-family:${serif};font-size:17px;color:#141412;">Andy</p>
-    <p style="margin:6px 0 0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7a5d42;">Bureau Twelve Timepieces</p>
+    <p style="margin:0;font-family:${serif};font-size:17px;color:#141412;">Bureau Twelve Timepieces</p>
   </td></tr>
   <tr><td align="center" style="padding:26px 24px 0;font-family:${sans};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#a98e70;">Bureau Twelve &middot; Luxury Timepieces</td></tr>
   <tr><td align="center" style="padding:8px 24px 0;font-family:${sans};font-size:12px;line-height:1.6;color:#a98e70;">

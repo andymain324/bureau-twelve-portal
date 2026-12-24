@@ -127,7 +127,7 @@ export function OwnWatchForm({ clientId, startOpen = false }: { clientId: string
         <p className="mx-auto mt-3 max-w-md text-base text-ink-soft">
           {added.missed > 0
             ? "The watch is saved, but not every photograph came through. You can add them again from its card."
-            : "Andy has been told. A market estimate will appear on its card once it’s ready."}
+            : "We’ll prepare a market estimate, and it will appear on its card once it’s ready."}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
           <button type="button" onClick={() => { setAdded(null); setOpen(true); }} className={buttonClass}>

@@ -73,13 +73,13 @@ export default async function SelectedForMePage() {
         <div className="eyebrow">Selected For Me</div>
         <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">Chosen with you in mind.</h1>
         <p className="mt-4 font-serif text-xl italic text-ink-soft">
-          Pieces Andy has set aside for you personally. Let Andy know where you stand. Nothing is committed until you speak.
+          Pieces we have set aside for you personally. Let us know where you stand. Nothing is committed until you speak.
         </p>
       </section>
 
       {recs.length === 0 && (
         <p className="border hairline bg-cream-50 p-12 text-center font-serif text-xl italic text-ink-soft">
-          When Andy finds something for you, it will appear here.
+          When we find something for you, it will appear here.
         </p>
       )}
 
@@ -97,7 +97,7 @@ export default async function SelectedForMePage() {
       {past.length > 0 && (
         <section className={current.length > 0 ? "mt-20" : ""}>
           <h2 className="eyebrow border-b hairline pb-3">Past selections</h2>
-          <p className="mt-3 text-sm text-ink-soft">Pieces you passed on. If you change your mind, Andy will hear about it.</p>
+          <p className="mt-3 text-sm text-ink-soft">Pieces you passed on. If you change your mind, we&rsquo;ll hear about it.</p>
           <ul className="mt-2 divide-y divide-brass-500/25">
             {past.map((r) => (
               <PastRow key={r.id} rec={r} photo={r.photo_path ? urls.get(r.photo_path) : undefined} />

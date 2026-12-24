@@ -18,10 +18,10 @@ export default async function ContactPage() {
   return (
     <div>
       <section className="mb-14 max-w-2xl">
-        <div className="eyebrow">Contact Andy</div>
+        <div className="eyebrow">Your concierge</div>
         <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">How may we help?</h1>
         <p className="mt-4 font-serif text-xl italic text-ink-soft">
-          Choose below and leave a note. It goes to Andy alone, for a personal reply.
+          Choose below and leave a note. It stays private, and you&rsquo;ll have a personal reply.
         </p>
       </section>
 

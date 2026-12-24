@@ -125,10 +125,10 @@ export function CashOfferPanel({
   if (!live)
     return (
       <section className="border hairline bg-cream-100/60 p-6">
-        <div className="eyebrow">Andy&rsquo;s Cash Offer</div>
+        <div className="eyebrow">Bureau Twelve Cash Offer</div>
         <p className="mt-3 font-serif text-lg leading-snug text-ink">A firm number, paid immediately.</p>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          No listing, no fees, no waiting for a buyer. Andy will look at this piece and post an offer here.
+          No listing, no fees, no waiting for a buyer. We&rsquo;ll look at this piece and post an offer here.
         </p>
         <div className="mt-5">
           <CashOfferButton watchId={watchId} pending={requested} />
@@ -137,11 +137,11 @@ export function CashOfferPanel({
     );
   return (
     <section className="bg-forest-950 p-6 text-cream-50">
-      <div className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-300">Andy&rsquo;s Cash Offer</div>
+      <div className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-300">Bureau Twelve Cash Offer</div>
       <div className="mt-3 font-serif text-[2rem] leading-none tabular-nums">{formatMoney(live.amount)}</div>
       <p className="mt-2 text-sm text-brass-300">Paid immediately. No fees, no waiting.</p>
       <ul className="mt-4 space-y-1.5 border-t border-brass-400/25 pt-4 text-xs leading-relaxed text-cream-50/75">
-        <li>Arranged privately with Andy, with funds the same day you hand it over.</li>
+        <li>Arranged privately, with funds the same day you hand it over.</li>
         <li>
           For comparison, a private sale at the market estimate typically takes {timeToSell ?? "months"}, and selling fees of 5–15% are common.
         </li>

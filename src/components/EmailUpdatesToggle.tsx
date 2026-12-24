@@ -22,7 +22,7 @@ export function EmailUpdatesToggle({ initial }: { initial: boolean }) {
     <section className="max-w-md space-y-4 border hairline bg-cream-50 p-8 lg:p-10">
       <h2 className="text-2xl text-ink">Email notes</h2>
       <p className="text-sm text-ink-soft">
-        A short email when Andy selects a piece for you or posts a cash offer. The email only says something is waiting; the details stay in your suite.
+        A short email when we select a piece for you or post a cash offer. The email only says something is waiting; the details stay in your suite.
       </p>
       <div role="radiogroup" aria-label="Email notes" className="inline-flex border hairline">
         {[

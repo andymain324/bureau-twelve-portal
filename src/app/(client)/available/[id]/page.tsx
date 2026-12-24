@@ -24,7 +24,7 @@ export default async function PiecePage({ params }: { params: Promise<{ id: stri
         {back}
         <p className="mt-8 border hairline bg-cream-50 p-12 text-center font-serif text-xl italic text-ink-soft">
           {piece === null
-            ? "This piece has found a new home. Andy may be able to find you another like it."
+            ? "This piece has found a new home. We may be able to find you another like it."
             : "The current selection is being refreshed. Please look again in a few minutes."}
         </p>
       </div>
@@ -67,12 +67,12 @@ export default async function PiecePage({ params }: { params: Promise<{ id: stri
 
           <div className="mt-10">
             <InterestButton pieceId={piece.id} sent={sent} />
-            {!sent && <p className="mt-3 text-xs text-ink-soft">Your note goes only to Andy. Nothing is committed until you speak.</p>}
+            {!sent && <p className="mt-3 text-xs text-ink-soft">Your note stays private between you and Bureau Twelve. Nothing is committed until you speak.</p>}
           </div>
           <p className="mt-auto pt-10 text-sm text-ink-soft">
             A question first?{" "}
             <Link href="/contact" className="border-b border-brass-400 text-ink hover:text-forest-800">
-              Ask Andy
+              Ask your concierge
             </Link>
           </p>
         </div>

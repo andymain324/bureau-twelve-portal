@@ -38,7 +38,7 @@ export default async function InvitationPage({ searchParams }: { searchParams: P
         </Notice>
       ) : (
         <Notice title="We don’t recognise this link">
-          It may have been cut short by your email app. Try opening it from the email again, or contact Andy.
+          It may have been cut short by your email app. Try opening it from the email again, or get in touch with us.
         </Notice>
       )}
     </AuthShell>

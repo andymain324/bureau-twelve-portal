@@ -37,17 +37,17 @@ const STEPS = [
   {
     label: "Your intentions",
     title: "Keep, open to offers, or would trade.",
-    text: "Mark how you feel about each watch and change it whenever you like. Only Andy sees it. When you are curious, request a cash offer with one tap.",
+    text: "Mark how you feel about each watch and change it whenever you like. It stays between you and Bureau Twelve. When you are curious, request a cash offer with one tap.",
   },
   {
     label: "Selected For Me and Available",
     title: "Pieces worth your attention.",
-    text: "Andy selects watches with you in mind and tells you why. You can also browse everything Bureau Twelve has available today.",
+    text: "We select watches with you in mind and tell you why. You can also browse everything we have available today.",
   },
   {
-    label: "My Wishlist and Contact Andy",
-    title: "Tell Andy what you’re looking for.",
-    text: "Add the watches you hope to find and Andy will look out for them. For anything else, a note from Contact Andy goes to Andy alone.",
+    label: "My Wishlist and Concierge",
+    title: "Tell us what you’re looking for.",
+    text: "Add the watches you hope to find and we’ll look out for them. For anything else, leave a note with your concierge.",
   },
 ];
 
@@ -113,7 +113,7 @@ export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; has
           <div className="eyebrow mt-10 !text-brass-300">{page?.label ?? "Private Client Suite"}</div>
           <h2 ref={heading} id="welcome-title" tabIndex={-1} className="mt-4 text-[1.9rem] leading-tight outline-none sm:text-[2.3rem]">
             {asked
-              ? "Leave it with Andy."
+              ? "Leave it with us."
               : step === 0
                 ? `Welcome${firstName ? `, ${firstName}` : ""}.`
                 : last
@@ -122,7 +122,7 @@ export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; has
           </h2>
           <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-cream-50/80">
             {asked
-              ? "Andy knows you’d like a hand. Send your list however suits you, by text or email, and your collection will be recorded for you."
+              ? "We’ll take it from here. Send your list however suits you, by text or email, and we’ll record your collection for you."
               : step === 0
                 ? "This is your private suite at Bureau Twelve. Allow us a minute to show you around."
                 : last
@@ -142,7 +142,7 @@ export function WelcomeGuide({ firstName, hasWatches }: { firstName: string; has
                 {hasWatches ? "Add my next watch" : "Add my first watch"}
               </button>
               <button type="button" disabled={busy} onClick={ask} className={quiet}>
-                {busy ? "One moment…" : "I’d rather Andy did it for me"}
+                {busy ? "One moment…" : "I’d rather you did it for me"}
               </button>
               <button type="button" onClick={() => leave()} className={quiet}>
                 Look around first

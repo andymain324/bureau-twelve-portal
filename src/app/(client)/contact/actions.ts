@@ -17,7 +17,7 @@ export async function sendContactRequest(_prev: ContactState, form: FormData): P
   const message = String(form.get("message") ?? "").trim();
   const watchId = String(form.get("watch_id") ?? "") || null;
   if (!CLIENT_TYPES.includes(type)) return { error: "Please choose what you'd like to do.", sent: null };
-  if (!message) return { error: "Please add a short message for Andy.", sent: null };
+  if (!message) return { error: "Please add a short message.", sent: null };
   if (message.length > 5000) return { error: "That message is a little long. Please shorten it.", sent: null };
 
   const supabase = await createClient();

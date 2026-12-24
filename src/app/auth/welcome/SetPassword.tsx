@@ -91,7 +91,7 @@ export function SetPassword() {
       <div className="text-center">
         <h2 className="font-serif text-2xl text-cream-50">This link has expired</h2>
         <p className="mt-4 text-sm leading-relaxed text-cream-50/70">
-          For your security, links work once and for a limited time. Request a fresh one below, or ask Andy to resend your invitation.
+          For your security, links work once and for a limited time. Request a fresh one below, or ask us to resend your invitation.
         </p>
         <Link href="/auth/forgot" className={`${authButton} mt-10 block text-center`}>
           Send a new link

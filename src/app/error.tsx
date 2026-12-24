@@ -14,7 +14,7 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
         </button>
       }
     >
-      Something interrupted this page. If it happens again, let Andy know.
+      Something interrupted this page. If it happens again, please let us know.
     </QuietPage>
   );
 }

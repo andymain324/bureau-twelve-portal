@@ -175,7 +175,7 @@ export const CONTACT_TYPE_LABEL: Record<ContactType, string> = {
 
 export const CONTACT_STATUS_LABEL: Record<ContactStatus, string> = {
   new: "Received",
-  in_progress: "Andy is on it",
+  in_progress: "We’re on it",
   closed: "Resolved",
 };
 
