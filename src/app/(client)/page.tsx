@@ -65,7 +65,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-10 sm:space-y-16">
-      {showGuide && <WelcomeGuide firstName={firstName} hasWatches={watches.length > 0} />}
+      {showGuide && <WelcomeGuide firstName={firstName} />}
       {/* Welcome + client details */}
       <section className="grid items-end gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
