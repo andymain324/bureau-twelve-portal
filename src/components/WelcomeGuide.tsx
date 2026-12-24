@@ -47,7 +47,7 @@ const STEPS = [
   {
     label: "My Wishlist and Concierge",
     title: "Tell us what you’re looking for.",
-    text: "Add the watches you hope to find and we’ll look out for them. For anything else, leave a note with your concierge.",
+    text: "Add the watches you hope to find, mark your priority, and we’ll source them when you’re ready. For anything else, leave a note with your concierge.",
   },
 ];
 
@@ -111,7 +111,7 @@ export function WelcomeGuide({ firstName }: { firstName: string }) {
         <div className="pt-[6vh] pb-8">
           <Dial step={step} of={total} />
           <div className="eyebrow mt-10 !text-brass-300">{page?.label ?? "Private Client Suite"}</div>
-          <h2 ref={heading} id="welcome-title" tabIndex={-1} className="mt-4 text-[1.9rem] leading-tight outline-none sm:text-[2.3rem]">
+          <h2 ref={heading} id="welcome-title" tabIndex={-1} className="mt-4 text-balance text-[1.9rem] leading-tight outline-none sm:text-[2.3rem]">
             {asked
               ? "Leave it with us."
               : step === 0
@@ -120,7 +120,7 @@ export function WelcomeGuide({ firstName }: { firstName: string }) {
                   ? "Start adding your collection."
                   : page!.title}
           </h2>
-          <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-cream-50/80">
+          <p className="mx-auto mt-5 max-w-md text-pretty text-base leading-relaxed text-cream-50/80">
             {asked
               ? "We’ll take it from here. Send your list however suits you, by text or email, and we’ll record your collection for you."
               : step === 0
