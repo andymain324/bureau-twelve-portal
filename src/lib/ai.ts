@@ -78,7 +78,7 @@ Reply with only a JSON object inside <json></json> tags:
 {"found": boolean, "brand": string|null, "model": string|null, "specs": string|null, "note": string|null}
 - brand: the maker as commonly written (e.g. "Patek Philippe", "A. Lange & Söhne").
 - model: the model name without the brand (e.g. "Calatrava", "Submariner Date").
-- specs: one short line, items separated by " · ": case size and material, movement or calibre, dial, production years if known. Under 200 characters.
+- specs: one short line, items separated by " · ": case size and material, movement or calibre, any complications by their full names (for example "chronograph", "GMT", "annual calendar", "moon phase"), dial, production years if known. Under 200 characters.
 - note: anything the person should double-check (e.g. the reference covers several dial variants), or null.`;
 
 export async function lookupReference(reference: string, brandHint?: string | null): Promise<ReferenceLookup> {

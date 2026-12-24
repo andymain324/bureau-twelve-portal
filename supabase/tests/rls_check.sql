@@ -20,7 +20,7 @@ do $$
 declare
   eleanor uuid := 'a1a1a1a1-0000-4000-8000-00000000e1e1';
   marcus  uuid := 'b2b2b2b2-0000-4000-8000-00000000a2a2';
-  me uuid; other uuid; other_watch uuid; my_watch uuid; new_watch uuid; my_wish uuid; other_wish uuid; owner uuid; n int; ok boolean; who text; sec text;
+  me uuid; other uuid; other_watch uuid; my_watch uuid; new_watch uuid; g uuid; my_wish uuid; other_wish uuid; owner uuid; n int; ok boolean; who text; sec text;
 begin
   foreach me in array array[eleanor, marcus] loop
     other := case when me = eleanor then marcus else eleanor end;
@@ -203,6 +203,47 @@ begin
     insert into results values (who || ': cannot write a note on own added watch', ok);
     update public.cash_offers set expires_on = '2099-01-01' where watch_id = other_watch; get diagnostics n = row_count;
     insert into results values (who || ': cannot extend a cash offer', n = 0);
+    -- Milestones + the Grail (Dec 24 2026)
+    reset role;
+    delete from public.milestones where client_id in (me, other);
+    insert into public.milestones (client_id, kind, threshold) values (me, 'value', 5000000), (other, 'value', 5000000);
+    delete from public.grails where client_id in (me, other);
+    insert into public.grails (client_id, brand, model, andy_note) values (other, 'Theirs', 'Grail', 'private');
+    perform pg_temp.act_as(me);
+    select count(*) into n from public.milestones; insert into results values (who || ': sees only own milestones', n = 1);
+    ok := false; begin insert into public.milestones (client_id, kind, threshold) values (me, 'value', 1000000); exception when others then ok := true; end;
+    insert into results values (who || ': cannot award self a milestone', ok);
+    delete from public.milestones where client_id in (me, other); get diagnostics n = row_count;
+    insert into results values (who || ': cannot delete milestones', n = 0);
+    perform public.mark_milestones_seen((select array_agg(id) from public.milestones));
+    select count(*) into n from public.milestones where seen_at is not null; insert into results values (who || ': CAN mark own milestone as seen', n = 1);
+    reset role; select id into g from public.milestones where client_id = other; perform pg_temp.act_as(me);
+    perform public.mark_milestones_seen(array[g]);
+    reset role; select count(*) into n from public.milestones where id = g and seen_at is not null; perform pg_temp.act_as(me);
+    insert into results values (who || ': cannot mark other client''s milestone', n = 0);
+    select count(*) into n from public.grails; insert into results values (who || ': cannot see other client''s Grail', n = 0);
+    insert into public.grails (client_id, brand, model, status, andy_note, found_on) values (other, 'My', 'Grail', 'found', 'fake note', current_date) returning id into g;
+    select count(*) into n from public.grails where id = g and client_id = me and status = 'sought' and andy_note is null and found_on is null;
+    insert into results values (who || ': CAN name own Grail, without setting Andy''s fields', n = 1);
+    ok := false; begin insert into public.grails (brand, model) values ('Second', 'Grail'); exception when others then ok := true; end;
+    insert into results values (who || ': cannot have two open Grails', ok);
+    ok := false; begin update public.grails set status = 'found', found_on = current_date where id = g; exception when others then ok := true; end;
+    insert into results values (who || ': cannot mark own Grail as found', ok);
+    ok := false; begin update public.grails set andy_note = 'fake' where id = g; exception when others then ok := true; end;
+    insert into results values (who || ': cannot write Andy''s note on the Grail', ok);
+    ok := false; begin update public.grails set wishlist_item_id = other_wish where id = g; exception when others then ok := true; end;
+    insert into results values (who || ': cannot link Grail to other client''s wish', ok);
+    update public.grails set model = 'Other Grail', wishlist_item_id = my_wish where id = g; get diagnostics n = row_count;
+    insert into results values (who || ': CAN change Grail while it is sought', n = 1);
+    update public.grails set model = 'hacked' where client_id = other; get diagnostics n = row_count;
+    insert into results values (who || ': cannot change other client''s Grail', n = 0);
+    reset role; update public.grails set status = 'trail' where id = g; perform pg_temp.act_as(me);
+    update public.grails set model = 'Third Grail' where id = g; get diagnostics n = row_count;
+    insert into results values (who || ': cannot change Grail once on the trail', n = 0);
+    delete from public.grails where id = g; get diagnostics n = row_count;
+    insert into results values (who || ': cannot delete a Grail', n = 0);
+    ok := false; begin update public.watches set complications = array['tourbillon'] where id = new_watch; exception when others then ok := true; end;
+    insert into results values (who || ': cannot award self a distinction', ok);
   end loop;
   reset role;
   -- Two-step sign-in (Dec 17 2026): once Eleanor turns it on, a password-only session (aal1) sees nothing
@@ -212,6 +253,7 @@ begin
   select count(*) into n from public.watches; insert into results values ('Eleanor two-step: password-only session sees no watches', n = 0);
   select count(*) into n from public.profiles; insert into results values ('Eleanor two-step: password-only session sees no profile', n = 0);
   select count(*) into n from storage.objects; insert into results values ('Eleanor two-step: password-only session sees no files', n = 0);
+  select (select count(*) from public.grails) + (select count(*) from public.milestones) into n; insert into results values ('Eleanor two-step: password-only session sees no Grail or milestones', n = 0);
   ok := false; begin insert into public.contact_requests (type, message) values ('question', 'aal1'); exception when others then ok := true; end;
   insert into results values ('Eleanor two-step: password-only session cannot write', ok);
   perform set_config('request.jwt.claims', json_build_object('sub', eleanor, 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -237,6 +279,15 @@ begin
   select count(*) into n from public.estimate_queue(sec, 30, 50) q where q.watch_id = my_watch; insert into results values ('estimates: an old automatic value is refreshed', n = 1);
   insert into public.market_estimates (watch_id, retail_estimate, retail_low, retail_high, by_andy, created_at) values (my_watch, 100, 90, 110, true, now() - interval '60 days');
   select count(*) into n from public.estimate_queue(sec, 30, 50) q where q.watch_id = my_watch; insert into results values ('estimates: a value Andy set is left alone', n = 0);
+  -- Milestones (Dec 24 2026): follow the total, heal while unseen, stay once seen
+  delete from public.milestones where client_id = marcus;
+  insert into public.market_estimates (watch_id, retail_low, retail_high, by_andy, created_at) values (my_watch, 900000, 1300000, true, now() + interval '1 minute');
+  select count(*) into n from public.milestones where client_id = marcus and kind = 'value' and threshold = 1000000; insert into results values ('milestones: reached when the value is', n = 1);
+  insert into public.market_estimates (watch_id, retail_low, retail_high, by_andy, created_at) values (my_watch, 90000, 130000, true, now() + interval '2 minutes');
+  select count(*) into n from public.milestones where client_id = marcus and kind = 'value' and threshold = 1000000; insert into results values ('milestones: an unseen one goes when the value is corrected', n = 0);
+  update public.milestones set seen_at = now() where client_id = marcus;
+  insert into public.market_estimates (watch_id, retail_low, retail_high, by_andy, created_at) values (my_watch, 9, 13, true, now() + interval '3 minutes');
+  select count(*) into n from public.milestones where client_id = marcus and kind = 'value' and threshold = 100000; insert into results values ('milestones: a seen one stays when the market dips', n = 1);
   -- Invitations (Dec 24 2026): one week, single use, never for someone who already has a login
   update auth.users set email_confirmed_at = null where id = marcus;
   perform public.invitation_issue(marcus, repeat('1', 64), false);

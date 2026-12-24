@@ -76,7 +76,7 @@ directly; the portal holds their collection records, valuations, wishlist, and A
   1-hour signed URLs.
 - Anonymous visitors have no table access; `src/proxy.ts` redirects logged-out users to `/login`.
 - **Automated privacy test:** `supabase/tests/rls_check.sql` acts as each fictional client and tries to read/change
-  the other's data (158 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
+  the other's data (214 checks). Must print `ALL ... CHECKS PASSED`. Re-run after every schema change.
 - Two-client login test passed Dec 13 2026 (Phase 1 sign-off). Delete the fictional clients before real ones go in.
 
 ## Data model
@@ -169,8 +169,20 @@ piece); revisit if he starts holding pieces back from the public page. Photos lo
   "Go back to automatic" replaces it. New client watches still get an automatic starting figure. `estimateHistory` never compares
   Andy's figures with automatic ones. Admin totals now equal what clients see (`estimatedTotal`); `valuations` stays private and
   counts nowhere.
-- Badges / grail target ideas: under discussion with Andy, not agreed. Don't build yet.
-- Privacy test now 178 checks.
+- Privacy test then 178 checks (214 with the milestones migration below).
+
+**Milestones, distinctions and the Grail (Andy, Dec 24 2026: "these designs look great, let's implement them"; migration
+`20261224000300_milestones_grail.sql`, NOT YET APPLIED TO THE LIVE PROJECT, needs Andy's go-ahead; until then the screens hide these parts):**
+- Tone: understated, never corny. No points, streaks, confetti or comparison with other clients. The Grail must feel big and important, quietly.
+- `milestones` (client_id, kind pieces/value, threshold, watch_id, reached_at, seen_at): pieces 1/3/6/12/24; value $20k/$50k/$100k/$250k/$500k/$1M/$2M/$5M
+  (Andy named 20k, 50k, 250k, 500k, 1M "and so on"; the rest were added by Claude). Steps live in the migration AND `src/lib/milestones.ts`: change both.
+  Written only by triggers on `watches` and `market_estimates`. `private.collection_value` must keep matching `estimatedTotal`. A milestone the client has seen
+  stays for good; an unseen one disappears if it stops being true. Home announces it once (`MilestoneCard`, `mark_milestones_seen`). Andy can remove one.
+- Distinctions (12, `src/lib/distinctions.ts`, marks in `public/marks/`): read from each watch's model and specs; `watches.complications` (null = automatic)
+  is Andy's correction, under "Edit details" on the client page. Client screen: `/collection/record` ("Your record"), summary on Home (`RecordStrip`).
+- `grails` (one open per client; status sought / trail / found; Andy's signed note; drawing, dial, metal): client names or changes it at `/wishlist/grail` only
+  while "sought" (guard trigger); naming one files a contact request, so Andy gets a task. Shown full width on Home (`GrailBand`), in line until found, then in
+  colour (`GrailDrawing`, our own drawings, never brand photos). Andy runs it from "The Grail" on the client page, with an optional email note.
 
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
 contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),

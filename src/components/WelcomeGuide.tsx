@@ -47,7 +47,7 @@ const STEPS = [
   {
     label: "My Wishlist and Concierge",
     title: "Tell us what you’re looking for.",
-    text: "Add the watches you hope to find and we’ll look out for them. For anything else, leave a note with your concierge.",
+    text: "Add the watches you hope to find, and name the one you would wait for: your Grail. We’ll look out for them all. For anything else, leave a note with your concierge.",
   },
 ];
 

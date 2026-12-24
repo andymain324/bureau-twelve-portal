@@ -1,5 +1,7 @@
 "use server";
 
+import { detectDistinctions } from "@/lib/distinctions";
+import { DIAL_LABEL, DRAWING_LABEL, GRAIL_STATUS_LABEL, METAL_LABEL } from "@/lib/grail";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -195,7 +197,11 @@ export async function updateWatch(clientId: string, watchId: string, f: FormData
   const supabase = await db();
   const fields = watchFields(f);
   if (!fields.brand || !fields.model) return;
-  await supabase.from("watches").update(fields).eq("id", watchId);
+  // Distinctions: left as they were, they keep following the description; changed, Andy's list stands.
+  const ticked = f.getAll("complication").map(String).sort().join();
+  const complications =
+    ticked === String(f.get("complications_auto") ?? "") || ticked === [...detectDistinctions(fields)].sort().join() ? null : ticked.split(",").filter(Boolean);
+  await supabase.from("watches").update({ ...fields, complications }).eq("id", watchId);
   await supabase
     .from("watch_private")
     .upsert({ watch_id: watchId, serial: text(f, "serial", 80), purchase_price: num(f, "purchase_price") });
@@ -207,6 +213,61 @@ export async function deleteWatch(clientId: string, watchId: string): Promise<Re
   const { data: files } = await supabase.from("watch_files").select("storage_path").eq("watch_id", watchId);
   if (files?.length) await supabase.storage.from("watch-files").remove(files.map((x) => x.storage_path));
   const { error } = await supabase.from("watches").delete().eq("id", watchId);
+  refresh(clientId);
+  return fail(error);
+}
+
+// ---------- Your record + the Grail ----------
+/** Removes a milestone (offered only when the collection no longer meets it). */
+export async function removeMilestone(clientId: string, id: string): Promise<Result> {
+  const supabase = await db();
+  const { error } = await supabase.from("milestones").delete().eq("id", id);
+  refresh(clientId);
+  return fail(error);
+}
+
+const oneOf = <T extends string>(v: FormDataEntryValue | null, allowed: Record<T, string>) =>
+  Object.keys(allowed).includes(String(v)) ? (String(v) as T) : null;
+
+export async function saveGrail(clientId: string, grailId: string | null, f: FormData): Promise<Result> {
+  const supabase = await db();
+  const brand = text(f, "brand", 80);
+  const model = text(f, "model", 120);
+  if (!brand || !model) return { error: "Please give the brand and model." };
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: before } = grailId
+    ? await supabase.from("grails").select("brand, model, status, andy_note, note_on, found_on").eq("id", grailId).maybeSingle()
+    : { data: null };
+  if (grailId && !before) return { error: "This Grail no longer exists. Please reload the page." };
+  const status = oneOf(f.get("status"), GRAIL_STATUS_LABEL) ?? "sought";
+  const note = text(f, "andy_note", 600);
+  const newNote = note !== (before?.andy_note ?? null);
+  const fields = {
+    brand,
+    model,
+    reference: text(f, "reference", 60),
+    status,
+    andy_note: note,
+    note_on: !note ? null : newNote ? today : before?.note_on ?? today,
+    found_on: status === "found" ? date(f, "found_on") ?? before?.found_on ?? today : null,
+    watch_id: status === "found" ? text(f, "watch_id", 40) : null,
+    drawing: oneOf(f.get("drawing"), DRAWING_LABEL),
+    dial: oneOf(f.get("dial"), DIAL_LABEL),
+    metal: oneOf(f.get("metal"), METAL_LABEL),
+  };
+  const { error } = grailId
+    ? await supabase.from("grails").update(fields).eq("id", grailId)
+    : await supabase.from("grails").insert({ client_id: clientId, ...fields });
+  if (error) return { error: error.code === "23505" ? "They already have a Grail being sought. Mark that one as found first." : "Could not save. Please try again." };
+  // Only news is worth an email: a new note, or a change of status.
+  if (f.get("notify") === "on" && ((note && newNote) || (before && before.status !== status))) await queueNotice(supabase, clientId, "grail");
+  refresh(clientId);
+  return { error: null };
+}
+
+export async function deleteGrail(clientId: string, id: string): Promise<Result> {
+  const supabase = await db();
+  const { error } = await supabase.from("grails").delete().eq("id", id);
   refresh(clientId);
   return fail(error);
 }

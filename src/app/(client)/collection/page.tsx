@@ -4,6 +4,7 @@ import { ViewToggle } from "@/components/ViewToggle";
 import { WatchCard } from "@/components/WatchCard";
 import { WatchTile } from "@/components/WatchTile";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { requireClient } from "@/lib/auth";
 import { estimatedTotal, signFileUrls, totalBasis, WATCH_SELECT } from "@/lib/collection";
 import { formatMoney } from "@/lib/format";
@@ -76,6 +77,10 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
       ) : (
         <>
           <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            <Link href="/collection/record" className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 hover:text-ink">
+              Your record
+            </Link>
             <a
               href="/collection/schedule"
               download
@@ -85,6 +90,7 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
               <span className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 group-hover:text-ink">Download collection schedule</span>
               <span className="ml-2">PDF, for your insurer or your records</span>
             </a>
+            </div>
             <ViewToggle view={view} />
           </div>
           {view === "grid" ? (
