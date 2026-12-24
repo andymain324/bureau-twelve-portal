@@ -66,6 +66,16 @@ begin
     insert into results values (who || ': cannot delete Andy''s tasks', n = 0);
     ok := false; begin insert into public.admin_tasks (title, client_id) values ('planted', me); exception when others then ok := true; end;
     insert into results values (who || ': cannot add a task', ok);
+    -- Invitations + first-visit guide (Dec 24 2026)
+    select count(*) into n from public.invitations; insert into results values (who || ': cannot see invitations', n = 0);
+    ok := false; begin insert into public.invitations (client_id, token_hash) values (me, repeat('a', 64)); exception when others then ok := true; end;
+    insert into results values (who || ': cannot create an invitation', ok);
+    ok := false; begin perform public.invitation_claim(repeat('a', 64)); exception when insufficient_privilege then ok := true; end;
+    insert into results values (who || ': cannot use invitation functions', ok);
+    update public.profiles set welcomed_at = now() where id = me; get diagnostics n = row_count;
+    insert into results values (who || ': CAN finish own welcome guide', n = 1);
+    update public.profiles set welcomed_at = now() where id = other; get diagnostics n = row_count;
+    insert into results values (who || ': cannot touch the other client''s guide', n = 0);
     -- Automatic tasks + last seen (Dec 17 2026)
     insert into public.contact_requests (type, message) values ('question', 'auto task test');
     select count(*) into n from public.admin_tasks; insert into results values (who || ': cannot see the task their request created', n = 0);
@@ -220,6 +230,27 @@ begin
   ok := false; begin perform * from public.estimate_queue('', 1, 5); exception when others then ok := true; end;
   reset role;
   insert into results values ('logged-out visitor: cannot use estimate queue without secret', ok);
+  -- Invitations (Dec 24 2026): one week, single use, never for someone who already has a login
+  update auth.users set email_confirmed_at = null where id = marcus;
+  perform public.invitation_issue(marcus, repeat('1', 64), false);
+  select state into who from public.invitation_status(repeat('1', 64)); insert into results values ('invitation: valid when sent', who = 'valid');
+  select count(*) into n from public.invitations where token_hash = repeat('1', 64) and expires_at between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour';
+  insert into results values ('invitation: lasts one week', n = 1);
+  update public.invitations set expires_at = now() - interval '1 minute' where token_hash = repeat('1', 64);
+  select state into who from public.invitation_status(repeat('1', 64)); insert into results values ('invitation: expires', who = 'expired');
+  insert into results values ('invitation: expired link cannot be used', public.invitation_claim(repeat('1', 64)) is null);
+  perform public.invitation_issue(marcus, repeat('2', 64), true);
+  insert into results values ('invitation: fresh link works', public.invitation_claim(repeat('2', 64)) = marcus);
+  insert into results values ('invitation: works only once', public.invitation_claim(repeat('2', 64)) is null);
+  perform public.invitation_issue(marcus, repeat('3', 64), false);
+  update auth.users set email_confirmed_at = now() where id = marcus;
+  insert into results values ('invitation: cannot reset an existing login', public.invitation_claim(repeat('3', 64)) is null);
+  reset role;
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  set local role anon;
+  ok := false; begin perform * from public.invitation_status(repeat('1', 64)); exception when insufficient_privilege then ok := true; end;
+  reset role;
+  insert into results values ('logged-out visitor: cannot use invitation functions', ok);
   reset role;
 end $$;
 

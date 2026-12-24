@@ -18,7 +18,7 @@ export default async function ClientLayout({ children }: { children: React.React
       <SiteHeader home="/" nav={NAV} name={profile.full_name || profile.email} account="/account" />
       <main className="mx-auto max-w-6xl px-6 py-12 lg:px-10 lg:py-16">{children}</main>
       <footer className="mx-auto max-w-6xl px-6 pb-12 lg:px-10">
-        <div className="border-t hairline pt-6 text-center text-[0.65rem] tracking-[0.3em] uppercase text-ink-soft/60">
+        <div className="border-t hairline pt-6 text-center text-[0.72rem] tracking-[0.18em] uppercase text-ink-soft">
           Bureau Twelve Timepieces · Private &amp; Confidential
         </div>
       </footer>

@@ -61,7 +61,7 @@ export function ContactForm({ watches }: { watches: WatchOption[] }) {
             >
               <div className={`text-2xl font-serif ${on ? "text-cream-50" : "text-ink"}`}>{c.title}</div>
               <p className={`mt-2 text-sm ${on ? "text-cream-50/70" : "text-ink-soft"}`}>{c.line}</p>
-              <div className={`mt-6 text-[0.65rem] tracking-[0.25em] uppercase ${on ? "text-brass-300" : "text-brass-600"}`}>
+              <div className={`mt-6 text-[0.72rem] tracking-[0.18em] uppercase ${on ? "text-brass-300" : "text-brass-600"}`}>
                 {on ? "Selected" : "Choose"}
               </div>
             </button>
@@ -104,11 +104,11 @@ export function ContactForm({ watches }: { watches: WatchOption[] }) {
           <div className="mt-8 flex items-center gap-6">
             <button
               disabled={pending}
-              className="bg-forest-900 px-8 py-3 text-[0.7rem] tracking-[0.25em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
+              className="bg-forest-900 px-8 py-3 text-[0.75rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
             >
               {pending ? "Sending…" : "Send to Andy"}
             </button>
-            <button type="button" onClick={() => setChoice(null)} className="text-[0.65rem] tracking-[0.2em] uppercase text-ink-soft hover:text-ink">
+            <button type="button" onClick={() => setChoice(null)} className="text-[0.72rem] tracking-[0.2em] uppercase text-ink-soft hover:text-ink">
               Cancel
             </button>
           </div>

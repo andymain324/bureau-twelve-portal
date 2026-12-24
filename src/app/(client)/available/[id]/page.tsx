@@ -8,7 +8,7 @@ import { openInterestMessages } from "@/lib/inventory-sent";
 import { createClient } from "@/lib/supabase/server";
 
 const back = (
-  <Link href="/available" className="text-[0.62rem] tracking-[0.24em] uppercase text-brass-600 hover:text-ink">
+  <Link href="/available" className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 hover:text-ink">
     Back to Available Now
   </Link>
 );

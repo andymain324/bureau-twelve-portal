@@ -17,7 +17,7 @@ export function VerifyForm() {
       {state.error && <p className="text-sm text-brass-300">{state.error}</p>}
       <button
         disabled={pending}
-        className="w-full border border-brass-400 py-3 text-xs tracking-[0.3em] uppercase text-brass-300 transition hover:bg-brass-400 hover:text-forest-950 disabled:opacity-50"
+        className="w-full border border-brass-400 py-3 text-xs tracking-[0.18em] uppercase text-brass-300 transition hover:bg-brass-400 hover:text-forest-950 disabled:opacity-50"
       >
         {pending ? "Entering…" : "Enter"}
       </button>

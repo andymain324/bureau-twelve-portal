@@ -42,7 +42,7 @@ export function MarketEstimateBlock({
   return (
     <section>
       <div className="eyebrow">Bureau Twelve Market Estimate</div>
-      <div className="mt-1 text-[0.7rem] text-ink-soft">Retail · what a collector would pay</div>
+      <div className="mt-1 text-[0.75rem] text-ink-soft">Retail · what a collector would pay</div>
       {hasRange ? (
         <div className="mt-3 font-serif text-[1.7rem] leading-tight tabular-nums text-ink">
           {formatRange(Number(estimate.retail_low), Number(estimate.retail_high))}
@@ -74,11 +74,10 @@ export function MarketEstimateBlock({
           {andyNote}
         </p>
       )}
-      <p className="mt-4 text-[0.66rem] leading-relaxed text-ink-soft/80">
+      <p className="mt-4 text-[0.72rem] leading-relaxed text-ink-soft">
         {estimate ? <>Updated {formatDate(estimate.created_at.slice(0, 10))}. </> : null}
         {AI_DISCLAIMER}
       </p>
-      {estimate && <Sources e={estimate} />}
     </section>
   );
 }
@@ -97,7 +96,7 @@ function ValueOverTime({ estimates }: { estimates: MarketEstimate[] }) {
     <div className="mt-4 flex items-center gap-4">
       <Sparkline values={h.map((p) => p.mid)} width={120} height={32} label={`Estimated value over time: ${change}`} />
       <div className="text-xs text-ink-soft">
-        <div className="eyebrow !text-[0.6rem]">Value over time</div>
+        <div className="eyebrow !text-[0.7rem]">Value over time</div>
         <div className="mt-0.5 text-ink">{change}</div>
       </div>
     </div>
@@ -132,17 +131,17 @@ export function CashOfferPanel({
     );
   return (
     <section className="bg-forest-950 p-6 text-cream-50">
-      <div className="text-[0.66rem] tracking-[0.22em] uppercase text-brass-300">Andy&rsquo;s Cash Offer</div>
+      <div className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-300">Andy&rsquo;s Cash Offer</div>
       <div className="mt-3 font-serif text-[2rem] leading-none tabular-nums">{formatMoney(live.amount)}</div>
       <p className="mt-2 text-sm text-brass-300">Paid immediately. No fees, no waiting.</p>
       <ul className="mt-4 space-y-1.5 border-t border-brass-400/25 pt-4 text-xs leading-relaxed text-cream-50/75">
-        <li>Funds the same day you hand it over. No listing, photos, or strangers.</li>
+        <li>Arranged privately with Andy, with funds the same day you hand it over.</li>
         <li>
-          A private sale at the market estimate typically takes {timeToSell ?? "months"}, and selling fees of 5–15% are common.
+          For comparison, a private sale at the market estimate typically takes {timeToSell ?? "months"}, and selling fees of 5–15% are common.
         </li>
         {live.expires_on && <li>Offer valid until {formatDate(live.expires_on)}.</li>}
       </ul>
-      {live.note && <p className="mt-4 font-serif text-[0.95rem] italic text-cream-50/85">&ldquo;{live.note}&rdquo; <span className="ml-1 text-[0.62rem] not-italic tracking-[0.25em] uppercase text-brass-300">Andy</span></p>}
+      {live.note && <p className="mt-4 font-serif text-[0.95rem] italic text-cream-50/85">&ldquo;{live.note}&rdquo; <span className="ml-1 text-[0.72rem] not-italic tracking-[0.18em] uppercase text-brass-300">Andy</span></p>}
       <div className="mt-5">
         <CashOfferButton watchId={watchId} proceed dark pending={requested} />
       </div>
@@ -176,7 +175,7 @@ export function AdminIntelligence({ estimate, trade }: { estimate: MarketEstimat
       )}
       {estimate.summary && <p className="font-serif italic text-ink-soft">{estimate.summary}</p>}
       {trade?.trade_note && <p className="text-ink-soft"><span className="eyebrow">Trade note · </span>{trade.trade_note}</p>}
-      <p className="text-[0.7rem] text-ink-soft/80">Updated {formatDate(estimate.created_at.slice(0, 10))}. {AI_DISCLAIMER}</p>
+      <p className="text-[0.75rem] text-ink-soft">Updated {formatDate(estimate.created_at.slice(0, 10))}. {AI_DISCLAIMER}</p>
       <Sources e={estimate} />
     </div>
   );

@@ -35,7 +35,7 @@ export function EmailUpdatesToggle({ initial }: { initial: boolean }) {
             aria-checked={on === o.v}
             disabled={pending}
             onClick={() => choose(o.v)}
-            className={`px-6 py-2 text-[0.65rem] tracking-[0.25em] uppercase transition ${
+            className={`px-6 py-2 text-[0.72rem] tracking-[0.18em] uppercase transition ${
               on === o.v ? "bg-forest-900 text-brass-300" : "text-ink-soft hover:text-ink"
             }`}
           >

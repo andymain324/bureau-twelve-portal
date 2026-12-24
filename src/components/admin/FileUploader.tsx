@@ -4,13 +4,14 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { recordOwnWatchFile } from "@/app/(client)/actions";
 import { recordWatchFile } from "@/app/admin/actions";
+import { preparePhoto } from "@/lib/photo";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { adminInput } from "./ui";
 
 const MAX_MB = 20;
 export const safeName = (n: string) => n.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "").slice(-80) || "file";
 
-export const PHOTO_GUIDANCE = "Natural light, plain surface, straight on — we'll take care of the rest.";
+export const PHOTO_GUIDANCE = "Natural light, plain surface, straight on. We'll take care of the rest.";
 
 /** Uploads a photo or document straight into the client's private folder, then records it.
  *  Used by Andy (admin) and by clients on their own watches (asClient). */
@@ -30,9 +31,10 @@ export function FileUploader({ clientId, watchId, asClient = false }: { clientId
     if (file.size > MAX_MB * 1024 * 1024) return setMsg(`Files must be under ${MAX_MB} MB.`);
     setBusy(true);
     setMsg(null);
-    const path = `${clientId}/${watchId}/${crypto.randomUUID()}-${safeName(file.name)}`;
+    const body = kind === "photo" ? await preparePhoto(file) : file;
+    const path = `${clientId}/${watchId}/${crypto.randomUUID()}-${safeName(body.name)}`;
     const supabase = createBrowserSupabase();
-    const { error } = await supabase.storage.from("watch-files").upload(path, file, { contentType: file.type });
+    const { error } = await supabase.storage.from("watch-files").upload(path, body, { contentType: body.type });
     if (error) {
       setBusy(false);
       return setMsg(asClient ? "Upload failed. Please try again." : "Upload failed: " + error.message);
@@ -57,7 +59,7 @@ export function FileUploader({ clientId, watchId, asClient = false }: { clientId
         setMsg(null);
       }}
       aria-pressed={kind === k}
-      className={`px-4 py-2 text-[0.62rem] tracking-[0.22em] uppercase transition ${
+      className={`px-4 py-2 text-[0.72rem] tracking-[0.18em] uppercase transition ${
         kind === k ? "bg-forest-900 text-brass-300" : "text-ink-soft hover:text-ink"
       }`}
     >
@@ -82,8 +84,8 @@ export function FileUploader({ clientId, watchId, asClient = false }: { clientId
             onClick={() => fileRef.current?.click()}
             className="mt-1 flex w-full items-baseline gap-3 border-b hairline py-1.5 text-left text-sm hover:border-brass-500"
           >
-            <span className="shrink-0 text-[0.62rem] tracking-[0.22em] uppercase text-brass-600">Choose</span>
-            <span className={`min-w-0 break-all ${fileName ? "text-ink" : "text-ink-soft/60"}`}>
+            <span className="shrink-0 text-[0.72rem] tracking-[0.18em] uppercase text-brass-600">Choose</span>
+            <span className={`min-w-0 break-all ${fileName ? "text-ink" : "text-ink-soft"}`}>
               {fileName ?? (kind === "photo" ? "No photo chosen" : "Photo or PDF")}
             </span>
           </button>
@@ -109,7 +111,7 @@ export function FileUploader({ clientId, watchId, asClient = false }: { clientId
           type="button"
           onClick={upload}
           disabled={busy}
-          className="bg-forest-900 px-6 py-2.5 text-[0.65rem] tracking-[0.22em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
+          className="bg-forest-900 px-6 py-2.5 text-[0.72rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
         >
           {busy ? "Uploading…" : "Add"}
         </button>

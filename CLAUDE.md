@@ -137,6 +137,28 @@ Grid / List switch (Andy, Dec 17), same `ViewToggle` as My Collection; grid is t
 Andy decided Dec 17: same stock for every client, no Twelve first look for now (his public page already shows every
 piece); revisit if he starts holding pieces back from the public page. Photos load from watchtrackstorage.blob.core.windows.net and cdn2.chrono24.com.
 
+**Launch readiness (Andy, Dec 24 2026; launch planned about Dec 31; migration `20261224000100_invitations_and_welcome.sql`):**
+- **Clients load their own watches**; Andy does it only for those who ask ("Or have Andy set it up for you" files a request).
+- **One-week invitations.** Supabase links last 24h at most, so the portal has its own: table `invitations` (SHA-256 of a
+  random key, `expires_at` = 7 days, admin-read only) and Edge Function `client-invitations` (verify_jwt off; actions
+  send = admin only, check, accept, renew). The invite email template links to `{{ .RedirectTo }}` =
+  `/auth/invitation?k=<key>`; opening the page uses nothing up (email scanners), choosing a password does. Expired →
+  "Request a new invitation" emails a fresh link to the address on file only (1 per 2 min, 5 a day). An invitation can never
+  change the password of someone who already has a login. `invite-client` is the old function, unused after this goes live.
+  The reset email links to `/auth/welcome?token_hash=…&type=recovery`, used only when the form is sent.
+  **Both templates in `supabase/email-templates/` must be pasted into Supabase when this goes live.**
+- **First-visit guide** (`WelcomeGuide`, on Home while `profiles.welcomed_at` is null; `/?tour=1` replays it from Account):
+  six steps on a dial that reaches twelve, ending on "Add my first watch" (`/collection?add=1`).
+- Empty Home shows "Let's begin your collection"; Home has an "Available now" strip from Watchtrack (`AvailableStrip`).
+- `OwnWatchForm` takes the watch and up to 6 photos in one step. Client/Andy photo uploads go through `preparePhoto()`
+  (resized to 2400px JPEG, location data removed).
+- Below 1280px the header has one "Menu" button (`MobileMenu`, full screen). Smallest text is 0.7rem; no faint text on green.
+- `alertAndy()` emails Andy (who + what kind, no details) on every request, added watch or "Interested". Needs
+  `RESEND_API_KEY` and `ANDY_EMAIL` in Vercel; `ANDY_EMAIL` is also the reply-to on client emails.
+- Clients no longer see the estimate's source links (they led to other dealers); Andy still does. Estimates themselves are
+  unchanged: Andy is considering a WatchCharts feed instead.
+- Privacy test now 176 checks.
+
 Later phases (not built yet): `inventory_items` (status, featured, visibility, off_market, tiered first-look windows;
 contact_requests will gain an `inventory_item_id`), `reports`, `first_refusals`, `statements` (quarterly PDF),
 `events` + `rsvps`, `reviews` (annual curation memo), `occasions` (gift concierge).

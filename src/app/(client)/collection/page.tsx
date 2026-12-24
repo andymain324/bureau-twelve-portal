@@ -1,3 +1,4 @@
+import { AskAndySetUp } from "@/components/AskAndySetUp";
 import { OwnWatchForm } from "@/components/OwnWatchForm";
 import { ViewToggle } from "@/components/ViewToggle";
 import { WatchCard } from "@/components/WatchCard";
@@ -14,7 +15,8 @@ export const maxDuration = 120;
 
 export default async function MyCollectionPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const profile = await requireClient();
-  const asked = (await searchParams).view;
+  const params = await searchParams;
+  const asked = params.view;
   const saved = (await cookies()).get("collection_view")?.value;
   const view: "list" | "grid" = (asked ?? saved) === "grid" ? "grid" : "list";
   const supabase = await createClient();
@@ -51,25 +53,30 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
             Your collection
           </h1>
         </div>
-        <div className="md:text-right">
-          <div className="eyebrow">Estimated collection value</div>
-          {counted > 0 ? (
-            <div className="mt-2 font-serif text-[2.6rem] text-ink tabular-nums">{formatMoney(total)}</div>
-          ) : (
-            <div className="mt-2 font-serif text-2xl italic text-ink-soft">Estimates to come</div>
-          )}
-          <div className="mt-2 text-xs text-ink-soft">
-            {counted > 0
-              ? `Midpoint of Bureau Twelve market estimates${counted < of ? ` for ${counted} of your ${of} pieces` : ` across your ${of} ${of === 1 ? "piece" : "pieces"}`}${asOf ? `, latest ${formatDate(asOf)}` : ""}.`
-              : `${of} ${of === 1 ? "timepiece" : "timepieces"}. Market estimates are being prepared.`}
+        {watches.length > 0 && (
+          <div className="md:text-right">
+            <div className="eyebrow">Estimated collection value</div>
+            {counted > 0 ? (
+              <div className="mt-2 font-serif text-[2.6rem] text-ink tabular-nums">{formatMoney(total)}</div>
+            ) : (
+              <div className="mt-2 font-serif text-2xl italic text-ink-soft">Estimates to come</div>
+            )}
+            <div className="mt-2 text-xs text-ink-soft">
+              {counted > 0
+                ? `Midpoint of Bureau Twelve market estimates${counted < of ? ` for ${counted} of your ${of} pieces` : ` across your ${of} ${of === 1 ? "piece" : "pieces"}`}${asOf ? `, latest ${formatDate(asOf)}` : ""}.`
+                : `${of} ${of === 1 ? "timepiece" : "timepieces"}. Market estimates are being prepared.`}
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {watches.length === 0 ? (
-        <p className="border hairline bg-cream-50 p-12 text-center font-serif text-xl italic text-ink-soft">
-          Your collection will appear here. Andy will add the pieces you bought through Bureau Twelve, and you can add any others below.
-        </p>
+        <div className="-mt-6 max-w-xl">
+          <p className="font-serif text-xl italic text-ink-soft">Begin with whichever watch is on your wrist today.</p>
+          <div className="mt-3">
+            <AskAndySetUp />
+          </div>
+        </div>
       ) : (
         <>
           <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -79,7 +86,7 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
               title="A private PDF of every piece, with photographs, documents on file and market estimates"
               className="group text-xs text-ink-soft"
             >
-              <span className="text-[0.65rem] tracking-[0.25em] uppercase text-brass-600 group-hover:text-ink">Download collection schedule</span>
+              <span className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 group-hover:text-ink">Download collection schedule</span>
               <span className="ml-2">PDF, for your insurer or your records</span>
             </a>
             <ViewToggle view={view} />
@@ -101,8 +108,8 @@ export default async function MyCollectionPage({ searchParams }: { searchParams:
           )}
         </>
       )}
-      <div className="mt-12">
-        <OwnWatchForm startOpen={watches.length === 0} />
+      <div id="add" className="mt-12 scroll-mt-24">
+        <OwnWatchForm clientId={profile.id} startOpen={watches.length === 0 || params.add === "1"} />
       </div>
       <p className="mt-12 text-center text-xs text-ink-soft">
         Market estimates are automated and indicative only. Andy&rsquo;s cash offers are firm until their expiry date.

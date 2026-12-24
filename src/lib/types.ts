@@ -22,6 +22,17 @@ export interface Profile {
   last_seen_at?: string | null;
   /** Short "something new is waiting" emails (Andy's picks, cash offers). On by default. */
   email_updates?: boolean;
+  /** When they finished (or skipped) the first-visit guide. Null = show it. */
+  welcomed_at?: string | null;
+}
+
+/** One emailed invitation (admin only). Newest first tells Andy where a client stands. */
+export interface Invitation {
+  client_id: string;
+  sent_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+  by_client: boolean;
 }
 
 export interface Valuation {

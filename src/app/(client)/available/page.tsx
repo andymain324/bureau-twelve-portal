@@ -20,7 +20,7 @@ function PieceTile({ piece, sent }: { piece: InventoryPiece; sent: boolean }) {
         <Link href={href} className="group">
           <div className="eyebrow">{piece.brand}</div>
           <h2 className="mt-1 font-serif text-lg leading-snug text-ink group-hover:text-forest-800 sm:text-xl">{piece.model}</h2>
-          <p className="mt-1 text-xs text-ink-soft">{[piece.reference && `Ref. ${piece.reference}`, piece.year].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-xs [overflow-wrap:anywhere] text-ink-soft">{[piece.reference && `Ref. ${piece.reference}`, piece.year].filter(Boolean).join(" · ")}</p>
         </Link>
         <div className="mt-5 border-t hairline pt-4">
           {piece.price != null ? (
@@ -34,7 +34,7 @@ function PieceTile({ piece, sent }: { piece: InventoryPiece; sent: boolean }) {
         </div>
         <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-6">
           <InterestButton pieceId={piece.id} sent={sent} compact />
-          <Link href={href} className="text-[0.6rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">
+          <Link href={href} className="text-[0.7rem] tracking-[0.18em] uppercase text-brass-600 hover:text-ink">
             View details
           </Link>
         </div>
@@ -83,7 +83,7 @@ function PieceRow({ piece, sent }: { piece: InventoryPiece; sent: boolean }) {
         )}
         <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-8">
           <InterestButton pieceId={piece.id} sent={sent} />
-          <Link href={href} className="text-[0.62rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">
+          <Link href={href} className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 hover:text-ink">
             {piece.photos.length > 1 ? `View all ${piece.photos.length} photos` : "View details"}
           </Link>
         </div>

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { AddClientForm } from "@/components/admin/AddClientForm";
 import { collectionTotal } from "@/lib/collection";
-import { formatDate, formatLastSeen, formatMoney } from "@/lib/format";
+import { formatDate, formatLastSeen, formatMoney, invitationLine } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { TIER_LABEL, twelveNumber, type Profile, type WatchWithDetails } from "@/lib/types";
+import { TIER_LABEL, twelveNumber, type Invitation, type Profile, type WatchWithDetails } from "@/lib/types";
 
 /** Signed in before but not for 60+ days: worth a call. */
 const quiet = (ts: string | null | undefined) => !!ts && Date.now() - new Date(ts).getTime() > 60 * 86_400_000;
@@ -15,13 +15,15 @@ export default async function AdminClientsPage({
 }) {
   const deleted = (await searchParams).deleted;
   const supabase = await createClient();
-  const [{ data: clientRows }, { data: watchRows }, { data: reqRows }, { data: recRows }, { data: taskRows }] = await Promise.all([
+  const [{ data: clientRows }, { data: watchRows }, { data: reqRows }, { data: recRows }, { data: taskRows }, { data: inviteRows }] = await Promise.all([
     supabase.from("profiles").select("*").eq("role", "client").order("full_name"),
     supabase.from("watches").select("id, client_id, valuations(*), market_estimates(id, retail_estimate, created_at)"),
     supabase.from("contact_requests").select("client_id, status").neq("status", "closed"),
     supabase.from("recommendations").select("client_id, response"),
     supabase.from("admin_tasks").select("due_on").is("done_at", null),
+    supabase.from("invitations").select("client_id, sent_at, expires_at, accepted_at, by_client").order("sent_at", { ascending: false }),
   ]);
+  const invites = (inviteRows ?? []) as Invitation[];
   const openTasks = taskRows ?? [];
   const todayIso = new Date().toISOString().slice(0, 10);
   const dueNow = openTasks.filter((t) => t.due_on && t.due_on <= todayIso).length;
@@ -116,7 +118,7 @@ export default async function AdminClientsPage({
                   <td className="px-6 py-5">{open > 0 ? <span className="text-brass-600">{open} open</span> : <span className="text-ink-soft">—</span>}</td>
                   <td className="px-6 py-5">{interested > 0 ? <span className="text-brass-600">{interested} piece{interested > 1 ? "s" : ""}</span> : <span className="text-ink-soft">—</span>}</td>
                   <td className={`px-6 py-5 ${quiet(c.last_seen_at) ? "text-brass-600" : "text-ink-soft"}`} title={quiet(c.last_seen_at) ? "Not seen in over 60 days" : undefined}>
-                    {formatLastSeen(c.last_seen_at)}
+                    {invitationLine(c.last_seen_at, invites.find((i) => i.client_id === c.id)) ?? formatLastSeen(c.last_seen_at)}
                   </td>
                 </tr>
               ))}

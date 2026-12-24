@@ -28,7 +28,7 @@ export function ActionButton({
             setMsg(r.error ?? doneLabel ?? null);
           })
         }
-        className="border border-forest-900 px-4 py-1.5 text-[0.6rem] tracking-[0.22em] uppercase text-ink transition hover:bg-forest-900 hover:text-brass-300 disabled:opacity-50"
+        className="border border-forest-900 px-4 py-1.5 text-[0.7rem] tracking-[0.18em] uppercase text-ink transition hover:bg-forest-900 hover:text-brass-300 disabled:opacity-50"
       >
         {pending ? busyLabel : label}
       </button>

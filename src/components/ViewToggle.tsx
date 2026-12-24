@@ -24,7 +24,7 @@ export function ViewToggle({
       scroll={false}
       onClick={() => remember(cookie, v)}
       aria-current={view === v ? "true" : undefined}
-      className={`px-4 py-2 text-[0.62rem] tracking-[0.22em] uppercase transition ${
+      className={`px-4 py-2 text-[0.72rem] tracking-[0.18em] uppercase transition ${
         view === v ? "bg-forest-900 text-brass-300" : "text-ink-soft hover:text-ink"
       }`}
     >

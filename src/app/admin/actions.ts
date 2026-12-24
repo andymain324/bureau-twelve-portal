@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { refreshEstimate } from "@/lib/estimates";
+import { callInvitations, siteOrigin } from "@/lib/invitations";
 import { sendClientNotice, type NoticeKind } from "@/lib/notify";
 import { cleanIncludes } from "@/lib/watch-options";
 
@@ -72,20 +72,10 @@ export async function updateClientProfile(clientId: string, f: FormData): Promis
 }
 
 // ---------- Inviting clients ----------
-/** Where the invitation link should land: this site's own "choose your password" page. */
-async function welcomeUrl() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "clients.bureautwelve.com";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}/auth/welcome`;
-}
-
-/** Sends the invitation through the admin-only `invite-client` function (which holds Supabase's secret key). */
+/** Emails a one-week invitation through the `client-invitations` function (which holds Supabase's secret key). */
 async function sendInvite(email: string, fullName: string): Promise<{ id: string | null; error: string | null }> {
-  const supabase = await db();
-  const { data, error } = await supabase.functions.invoke("invite-client", {
-    body: { email, full_name: fullName, redirect_to: await welcomeUrl() },
-  });
+  await requireAdmin();
+  const { data, error } = await callInvitations({ action: "send", email, full_name: fullName, site: await siteOrigin() });
   if (error) {
     let message = "The invitation could not be sent. Please try again.";
     try {
@@ -130,6 +120,7 @@ export async function resendInvite(clientId: string): Promise<Result> {
   const { data } = await supabase.from("profiles").select("email, full_name, role").eq("id", clientId).single();
   if (!data || data.role !== "client") return { error: "Client not found." };
   const r = await sendInvite(data.email, data.full_name);
+  revalidatePath("/admin", "layout");
   return { error: r.error };
 }
 

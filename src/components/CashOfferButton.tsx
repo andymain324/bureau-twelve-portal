@@ -26,7 +26,7 @@ export function CashOfferButton({ watchId, proceed = false, pending: alreadyPend
             else setSent(true);
           })
         }
-        className={`px-6 py-3 text-[0.64rem] tracking-[0.24em] uppercase transition disabled:opacity-50 ${
+        className={`px-6 py-3 text-[0.72rem] tracking-[0.18em] uppercase transition disabled:opacity-50 ${
           dark ? "bg-brass-300 text-forest-950 hover:bg-cream-50" : "bg-forest-900 text-brass-300 hover:bg-forest-800"
         }`}
       >

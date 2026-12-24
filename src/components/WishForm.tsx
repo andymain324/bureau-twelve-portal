@@ -64,7 +64,7 @@ export function WishForm() {
       {state.ok && <p className="mt-4 font-serif italic text-forest-800">Added to your wishlist.</p>}
       <button
         disabled={pending}
-        className="mt-8 bg-forest-900 px-8 py-3 text-[0.7rem] tracking-[0.25em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
+        className="mt-8 bg-forest-900 px-8 py-3 text-[0.75rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
       >
         {pending ? "Adding…" : "Add to wishlist"}
       </button>

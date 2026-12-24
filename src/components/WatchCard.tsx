@@ -37,13 +37,13 @@ export function WatchCard({
         <header>
           <div className="eyebrow">
             {watch.brand}
-            {watch.added_by_client && <span className="text-ink-soft/70"> · Added by you</span>}
+            {watch.added_by_client && <span className="text-ink-soft"> · Added by you</span>}
           </div>
           <h2 className="mt-1 text-3xl text-ink">{watch.model}</h2>
           <p className="mt-1 text-sm text-ink-soft">
             {[watch.reference && `Ref. ${watch.reference}`, watch.year, watch.condition, watch.includes].filter(Boolean).join(" · ")}
           </p>
-          {watch.specs && <p className="mt-1 text-xs text-ink-soft/80">{watch.specs}</p>}
+          {watch.specs && <p className="mt-1 text-xs text-ink-soft">{watch.specs}</p>}
         </header>
 
         <div className="grid gap-8 border-t hairline pt-6 lg:grid-cols-2">

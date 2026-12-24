@@ -43,8 +43,8 @@ h1, h2, h3, .font-serif {
 /* Small caps label used across the portal */
 .eyebrow {
   font-family: var(--font-sans);
-  font-size: 0.68rem;
-  letter-spacing: 0.22em;
+  font-size: 0.74rem;
+  letter-spacing: 0.17em;
   text-transform: uppercase;
   color: var(--color-brass-600);
 }

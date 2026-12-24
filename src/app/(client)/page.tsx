@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AskAndySetUp } from "@/components/AskAndySetUp";
+import { AvailableStrip } from "@/components/AvailableStrip";
+import { Monogram } from "@/components/Monogram";
+import { WelcomeGuide } from "@/components/WelcomeGuide";
 import { WatchFrame } from "@/components/WatchFrame";
 import { requireClient } from "@/lib/auth";
 import { estimatedTotal, formatRange, liveOffer, marketEstimate, photoCrop, signFileUrls, WATCH_SELECT } from "@/lib/collection";
@@ -19,14 +24,14 @@ function SectionHead({ title, href, link }: { title: string; href: string; link:
   return (
     <div className="mb-5 flex items-baseline justify-between gap-4 border-b hairline pb-3">
       <h2 className="eyebrow">{title}</h2>
-      <Link href={href} className="text-[0.65rem] tracking-[0.2em] uppercase text-brass-600 hover:text-ink">
+      <Link href={href} className="text-[0.72rem] tracking-[0.2em] uppercase text-brass-600 hover:text-ink">
         {link}
       </Link>
     </div>
   );
 }
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const profile = await requireClient();
   const supabase = await createClient();
   const [watchRes, recRes, wishRes, reqRes] = await Promise.all([
@@ -54,97 +59,120 @@ export default async function HomePage() {
   const latestRec = awaiting[0] ?? recs[0];
   const openRequests = requests.filter((r) => r.status !== "closed").length;
   const firstName = profile.full_name.split(" ")[0];
+  const showGuide = !profile.welcomed_at || (await searchParams).tour === "1";
+  const newHere = !profile.welcomed_at || watches.length === 0;
+  const greeting = newHere ? "Welcome" : "Welcome back";
 
   return (
     <div className="space-y-16">
+      {showGuide && <WelcomeGuide firstName={firstName} hasWatches={watches.length > 0} />}
       {/* Welcome + client details */}
       <section className="grid items-end gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
           <div className="eyebrow">Your private office</div>
-          <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</h1>
+          <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">{firstName ? `${greeting}, ${firstName}.` : `${greeting}.`}</h1>
         </div>
-        <dl className="grid grid-cols-3 gap-6 border-t hairline pt-5 text-sm md:border-t-0 md:border-l md:pl-8 md:pt-0">
+        <dl className="flex flex-wrap gap-x-10 gap-y-5 border-t hairline pt-5 text-sm md:border-t-0 md:border-l md:pl-8 md:pt-0">
           <div>
             <dt className="eyebrow">Client tier</dt>
-            <dd className="mt-1.5 font-serif text-lg text-ink">{TIER_LABEL[profile.tier]}</dd>
+            <dd className="mt-1.5 whitespace-nowrap font-serif text-lg text-ink">{TIER_LABEL[profile.tier]}</dd>
           </div>
           {profile.tier === "the_twelve" && profile.member_number != null && (
             <div>
-              <dt className="eyebrow">Of the Twelve</dt>
-              <dd className="mt-1.5 font-serif text-lg text-ink">{twelveNumber(profile.member_number)}</dd>
+              <dt className="eyebrow">Number</dt>
+              <dd className="mt-1.5 whitespace-nowrap font-serif text-lg text-ink">{twelveNumber(profile.member_number)}</dd>
             </div>
           )}
           {profile.member_since && (
             <div>
               <dt className="eyebrow">Since</dt>
-              <dd className="mt-1.5 font-serif text-lg text-ink">{new Date(profile.member_since).getUTCFullYear()}</dd>
+              <dd className="mt-1.5 whitespace-nowrap font-serif text-lg text-ink">{new Date(profile.member_since).getUTCFullYear()}</dd>
             </div>
           )}
         </dl>
       </section>
 
-      {/* Collection value + snapshot */}
-      <section>
-        <div className="grid gap-8 bg-forest-950 px-8 py-10 text-cream-50 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center lg:px-12">
+      {/* Collection value + snapshot, or how to begin */}
+      {watches.length === 0 ? (
+        <section className="grid gap-10 bg-forest-950 px-7 py-12 text-cream-50 sm:px-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-center lg:px-14 lg:py-16">
           <div>
-            <div className="text-[0.66rem] tracking-[0.22em] uppercase text-brass-300">Estimated collection value</div>
-            {counted > 0 ? (
-              <div className="mt-2 font-serif text-[2.6rem] leading-none tabular-nums">{formatMoney(total)}</div>
-            ) : (
-              <div className="mt-3 font-serif text-2xl italic text-cream-50/80">Estimates to come</div>
-            )}
-            <p className="mt-3 max-w-xs text-xs leading-relaxed text-cream-50/60">
-              {counted > 0 ? (
-                <>
-                  Midpoint of Bureau Twelve market estimates
-                  {counted < of ? ` for ${counted} of your ${of} pieces` : ` across your ${of} ${of === 1 ? "piece" : "pieces"}`}
-                  {asOf && <>, latest {formatDate(asOf)}</>}.
-                </>
-              ) : (
-                <>
-                  {of} {of === 1 ? "timepiece" : "timepieces"}. Market estimates are being prepared.
-                </>
-              )}
+            <div className="eyebrow !text-brass-300">My Collection</div>
+            <h2 className="mt-3 text-[2rem] leading-tight">Let&rsquo;s begin your collection.</h2>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-cream-50/80">
+              Add a watch with a photo and its reference. We&rsquo;ll prepare a market estimate and keep its papers beside it.
             </p>
-            <Link
-              href="/collection"
-              className="mt-6 inline-block border border-brass-400/60 px-5 py-2.5 text-[0.65rem] tracking-[0.22em] uppercase text-brass-300 hover:border-brass-300 hover:text-cream-50"
-            >
-              View collection
-            </Link>
+            <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
+              <Link href="/collection?add=1" className="bg-brass-300 px-8 py-4 text-[0.75rem] tracking-[0.18em] uppercase text-forest-950 transition hover:bg-cream-50">
+                Add my first watch
+              </Link>
+              <AskAndySetUp dark />
+            </div>
           </div>
-          {covers.length > 0 ? (
-            <ul className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 sm:gap-x-5">
-              {covers.map(({ w, path, crop }) => {
-                const src = path ? urls.get(path) : undefined;
-                const m = marketEstimate(w);
-                return (
-                  <li key={w.id}>
-                    <Link href="/collection" className="group block">
-                      <WatchFrame src={src} alt={`${w.brand} ${w.model}`} focus={crop.focus} zoom={crop.zoom} matte="p-[6%]" className="transition group-hover:brightness-[1.03]" />
-                      <div className="mt-3 text-[0.58rem] tracking-[0.2em] uppercase text-brass-300">{w.brand}</div>
-                      <div className="font-serif text-sm leading-snug">{w.model}</div>
-                      <div className="mt-0.5 text-[0.7rem] tabular-nums text-cream-50/60">
-                        {m ? formatRange(m.low, m.high, true) : <span className="italic">Estimate to come</span>}
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="font-serif text-lg italic text-cream-50/70">Your pieces will appear here once they are recorded.</p>
+          <Monogram size={220} className="mx-auto hidden opacity-70 md:block" />
+        </section>
+      ) : (
+        <section>
+          <div className="grid gap-8 bg-forest-950 px-8 py-10 text-cream-50 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center lg:px-12">
+            <div>
+              <div className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-300">Estimated collection value</div>
+              {counted > 0 ? (
+                <div className="mt-2 font-serif text-[2.6rem] leading-none tabular-nums">{formatMoney(total)}</div>
+              ) : (
+                <div className="mt-3 font-serif text-2xl italic text-cream-50/80">Estimates to come</div>
+              )}
+              <p className="mt-3 max-w-xs text-xs leading-relaxed text-cream-50/75">
+                {counted > 0 ? (
+                  <>
+                    Midpoint of Bureau Twelve market estimates
+                    {counted < of ? ` for ${counted} of your ${of} pieces` : ` across your ${of} ${of === 1 ? "piece" : "pieces"}`}
+                    {asOf && <>, latest {formatDate(asOf)}</>}.
+                  </>
+                ) : (
+                  <>
+                    {of} {of === 1 ? "timepiece" : "timepieces"}. Market estimates are being prepared.
+                  </>
+                )}
+              </p>
+              <Link
+                href="/collection"
+                className="mt-6 inline-block border border-brass-400/60 px-5 py-2.5 text-[0.72rem] tracking-[0.18em] uppercase text-brass-300 hover:border-brass-300 hover:text-cream-50"
+              >
+                View collection
+              </Link>
+            </div>
+            {covers.length > 0 ? (
+              <ul className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-4 sm:gap-x-5">
+                {covers.map(({ w, path, crop }) => {
+                  const src = path ? urls.get(path) : undefined;
+                  const m = marketEstimate(w);
+                  return (
+                    <li key={w.id}>
+                      <Link href="/collection" className="group block">
+                        <WatchFrame src={src} alt={`${w.brand} ${w.model}`} focus={crop.focus} zoom={crop.zoom} matte="p-[6%]" className="transition group-hover:brightness-[1.03]" />
+                        <div className="mt-3 text-[0.7rem] tracking-[0.2em] uppercase text-brass-300">{w.brand}</div>
+                        <div className="font-serif text-sm leading-snug">{w.model}</div>
+                        <div className="mt-0.5 text-[0.75rem] tabular-nums text-cream-50/75">
+                          {m ? formatRange(m.low, m.high, true) : <span className="italic">Estimate to come</span>}
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="font-serif text-lg italic text-cream-50/70">Your pieces will appear here once they are recorded.</p>
+            )}
+          </div>
+          {offers.length > 0 && (
+            <Link href="/collection" className="block border-x border-b hairline bg-cream-50 px-8 py-4 text-sm text-ink hover:bg-cream-100 lg:px-12">
+              <span className="eyebrow mr-3">From Andy</span>
+              {offers.length === 1
+                ? `A cash offer of ${formatMoney(offers[0].cash_offers?.amount)} on your ${offers[0].brand} ${offers[0].model}.`
+                : `Cash offers on ${offers.length} of your pieces.`}
+            </Link>
           )}
-        </div>
-        {offers.length > 0 && (
-          <Link href="/collection" className="block border-x border-b hairline bg-cream-50 px-8 py-4 text-sm text-ink hover:bg-cream-100 lg:px-12">
-            <span className="eyebrow mr-3">From Andy</span>
-            {offers.length === 1
-              ? `A cash offer of ${formatMoney(offers[0].cash_offers?.amount)} on your ${offers[0].brand} ${offers[0].model}.`
-              : `Cash offers on ${offers.length} of your pieces.`}
-          </Link>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* Selected / Wishlist / With Andy */}
       <section className="grid gap-12 md:grid-cols-3">
@@ -174,7 +202,7 @@ export default async function HomePage() {
                 <li key={w.id} className="flex items-center gap-4">
                   <WatchFrame src={w.photo_path ? wishUrls.get(w.photo_path) : undefined} alt={`${w.brand} ${w.model}`} ratio="aspect-square" matte="p-1" className="w-14 shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-[0.6rem] tracking-[0.2em] uppercase text-brass-600">{w.brand}</div>
+                    <div className="text-[0.7rem] tracking-[0.2em] uppercase text-brass-600">{w.brand}</div>
                     <div className="font-serif text-ink">{w.model}</div>
                     {w.reference && <div className="text-xs text-ink-soft">Ref. {w.reference}</div>}
                   </div>
@@ -182,7 +210,7 @@ export default async function HomePage() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-ink-soft">Tell Andy what you are hunting for.</p>
+            <p className="text-sm text-ink-soft">Which watch have you always wanted? Add it, and Andy will look out for it.</p>
           )}
         </div>
 
@@ -205,6 +233,10 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <AvailableStrip />
+      </Suspense>
     </div>
   );
 }

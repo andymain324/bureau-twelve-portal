@@ -23,7 +23,7 @@ export function RecResponseButtons({ id, value, compact = false }: { id: string;
           disabled={pending}
           onClick={() => choose("interested")}
           aria-pressed={current === "interested"}
-          className={`${compact ? "px-5 py-2 text-[0.62rem]" : "px-7 py-3 text-[0.7rem]"} tracking-[0.25em] uppercase transition ${
+          className={`${compact ? "px-5 py-2 text-[0.72rem]" : "px-7 py-3 text-[0.75rem]"} tracking-[0.18em] uppercase transition ${
             current === "interested"
               ? "bg-forest-900 text-brass-300"
               : "border border-forest-900 text-ink hover:bg-forest-900 hover:text-brass-300"
@@ -35,7 +35,7 @@ export function RecResponseButtons({ id, value, compact = false }: { id: string;
           disabled={pending}
           onClick={() => choose("pass")}
           aria-pressed={current === "pass"}
-          className={`${compact ? "px-5 py-2 text-[0.62rem]" : "px-7 py-3 text-[0.7rem]"} tracking-[0.25em] uppercase transition ${
+          className={`${compact ? "px-5 py-2 text-[0.72rem]" : "px-7 py-3 text-[0.75rem]"} tracking-[0.18em] uppercase transition ${
             current === "pass" ? "bg-cream-200 text-ink" : "border hairline text-ink-soft hover:bg-cream-200"
           }`}
         >

@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireClient } from "@/lib/auth";
+import { alertAndy } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 import type { ContactType } from "@/lib/types";
 
@@ -24,6 +26,9 @@ export async function sendContactRequest(_prev: ContactState, form: FormData): P
     .from("contact_requests")
     .insert({ client_id: profile.id, type, message, watch_id: type === "question" ? null : watchId });
   if (error) return { error: "Could not send. Please try again.", sent: null };
+  after(() =>
+    alertAndy(profile.full_name || profile.email, type === "question" ? "sent you a question" : type === "trade" ? "would like to discuss a trade" : "asked for a cash offer"),
+  );
   revalidatePath("/contact");
   revalidatePath("/");
   return { error: null, sent: type };

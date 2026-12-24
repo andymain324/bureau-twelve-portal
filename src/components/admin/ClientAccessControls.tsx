@@ -6,8 +6,8 @@ import { adminInput } from "@/components/admin/ui";
 type Result = { error: string | null };
 
 const outline =
-  "border border-forest-900 px-4 py-1.5 text-[0.6rem] tracking-[0.22em] uppercase text-ink transition hover:bg-forest-900 hover:text-brass-300 disabled:opacity-40";
-const quiet = "text-[0.62rem] tracking-[0.2em] uppercase transition";
+  "border border-forest-900 px-4 py-1.5 text-[0.7rem] tracking-[0.18em] uppercase text-ink transition hover:bg-forest-900 hover:text-brass-300 disabled:opacity-40";
+const quiet = "text-[0.72rem] tracking-[0.2em] uppercase transition";
 
 /** Archive / restore / permanently delete a client. Delete only appears once a client is archived. */
 export function ClientAccessControls({
@@ -74,7 +74,7 @@ export function ClientAccessControls({
       </div>
       <div className="border-t hairline pt-6">
         {!asking ? (
-          <button type="button" onClick={() => setAsking(true)} className={`${quiet} text-ink-soft/70 hover:text-red-800`}>
+          <button type="button" onClick={() => setAsking(true)} className={`${quiet} text-ink-soft hover:text-red-800`}>
             Delete permanently
           </button>
         ) : (
@@ -92,7 +92,7 @@ export function ClientAccessControls({
                 type="button"
                 disabled={!matches || pending}
                 onClick={() => run(() => remove(typed))}
-                className="bg-red-900 px-5 py-2 text-[0.6rem] tracking-[0.22em] uppercase text-cream-50 transition hover:bg-red-800 disabled:opacity-30"
+                className="bg-red-900 px-5 py-2 text-[0.7rem] tracking-[0.18em] uppercase text-cream-50 transition hover:bg-red-800 disabled:opacity-30"
               >
                 {pending ? "Deleting…" : "Delete permanently"}
               </button>

@@ -87,7 +87,7 @@ export function PhotoCropper({
     router.refresh();
   }
 
-  const btn = "border hairline px-3 py-1.5 text-[0.6rem] tracking-[0.2em] uppercase text-ink-soft transition hover:text-ink disabled:opacity-40";
+  const btn = "border hairline px-3 py-1.5 text-[0.7rem] tracking-[0.2em] uppercase text-ink-soft transition hover:text-ink disabled:opacity-40";
 
   return (
     <div className="flex flex-wrap items-start gap-6">
@@ -131,7 +131,7 @@ export function PhotoCropper({
             type="button"
             onClick={save}
             disabled={busy || !dirty}
-            className="bg-forest-900 px-5 py-2 text-[0.62rem] tracking-[0.22em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-40"
+            className="bg-forest-900 px-5 py-2 text-[0.72rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-40"
           >
             Save crop
           </button>

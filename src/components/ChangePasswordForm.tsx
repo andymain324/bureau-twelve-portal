@@ -33,7 +33,7 @@ export function ChangePasswordForm() {
       {state.ok && <p className="font-serif italic text-forest-800">Your password has been changed.</p>}
       <button
         disabled={pending}
-        className="bg-forest-900 px-8 py-3 text-[0.7rem] tracking-[0.25em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
+        className="bg-forest-900 px-8 py-3 text-[0.75rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50"
       >
         {pending ? "Saving…" : "Change password"}
       </button>

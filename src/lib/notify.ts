@@ -31,33 +31,55 @@ const COPY: Record<NoticeKind, { subject: string; preheader: string; heading: st
 
 export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY?.trim());
 
-/** Send one notice. Never throws: a failed email must not undo Andy's work in the portal. */
-export async function sendClientNotice(to: { email: string; full_name: string | null }, kind: NoticeKind) {
+/** Where Andy hears about client activity. Also the reply-to on client emails. */
+const andyEmail = () => process.env.ANDY_EMAIL?.trim() || null;
+
+async function send(message: { to: string; subject: string; html: string; text: string; reply_to?: string }) {
   const key = process.env.RESEND_API_KEY?.trim();
   if (!key) return { sent: false, reason: "RESEND_API_KEY is not set" };
-  const c = COPY[kind];
-  const first = (to.full_name ?? "").trim().split(/\s+/)[0];
   try {
+    const { to, ...rest } = message;
     const res = await fetch(process.env.RESEND_API_URL || "https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: FROM,
-        to: [to.email],
-        subject: c.subject,
-        html: html(c, first),
-        text: `${first ? `${first},\n\n` : ""}${plain(c.body)}\n\n${c.button}: ${SITE}${c.path}\n\nAndy\nBureau Twelve Timepieces\n\nYou can turn these emails off on your Account page in the Private Client Suite.`,
-      }),
+      body: JSON.stringify({ from: FROM, to: [to], ...rest }),
     });
     if (!res.ok) {
-      console.error("notice email failed", kind, res.status, await res.text().catch(() => ""));
+      console.error("email failed", res.status, await res.text().catch(() => ""));
       return { sent: false, reason: `Resend answered ${res.status}` };
     }
     return { sent: true as const };
   } catch (err) {
-    console.error("notice email failed", kind, err);
+    console.error("email failed", err);
     return { sent: false, reason: "network" };
   }
+}
+
+/** A short email to Andy the moment a client gets in touch, e.g. "Eleanor Ashby asked for a cash offer".
+ *  Says who and what kind; the details stay in the portal. Never throws. */
+export async function alertAndy(client: string, did: string) {
+  const to = andyEmail();
+  if (!to) return { sent: false, reason: "ANDY_EMAIL is not set" };
+  const line = `${client} ${did}.`.replace(/[\r\n]+/g, " ");
+  return send({
+    to,
+    subject: line.slice(0, 150),
+    text: `${line}\n\nOpen the portal: ${SITE}/admin`,
+    html: `<p style="font-family:Georgia,serif;font-size:18px;color:#141412;">${esc(line)}</p><p style="font-family:Helvetica,Arial,sans-serif;font-size:14px;"><a href="${SITE}/admin" style="color:#7a5d42;">Open the portal</a></p>`,
+  });
+}
+
+/** Send one notice. Never throws: a failed email must not undo Andy's work in the portal. */
+export async function sendClientNotice(to: { email: string; full_name: string | null }, kind: NoticeKind) {
+  const c = COPY[kind];
+  const first = (to.full_name ?? "").trim().split(/\s+/)[0];
+  return send({
+    to: to.email,
+    ...(andyEmail() ? { reply_to: andyEmail()! } : {}),
+    subject: c.subject,
+    html: html(c, first),
+    text: `${first ? `${first},\n\n` : ""}${plain(c.body)}\n\n${c.button}: ${SITE}${c.path}\n\nAndy\nBureau Twelve Timepieces\n\nYou can turn these emails off on your Account page in the Private Client Suite.`,
+  });
 }
 
 const plain = (s: string) => s.replace(/&rsquo;/g, "\u2019").replace(/&[a-z]+;/g, "");

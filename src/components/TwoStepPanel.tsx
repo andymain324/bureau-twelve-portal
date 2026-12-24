@@ -5,8 +5,8 @@ import { confirmTwoStep, startTwoStep, turnOffTwoStep, type CodeState, type TwoS
 import { inputClass } from "@/components/WishForm";
 
 const button =
-  "bg-forest-900 px-8 py-3 text-[0.7rem] tracking-[0.25em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50";
-const quiet = "text-[0.65rem] tracking-[0.2em] uppercase text-ink-soft hover:text-ink";
+  "bg-forest-900 px-8 py-3 text-[0.75rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50";
+const quiet = "text-[0.72rem] tracking-[0.2em] uppercase text-ink-soft hover:text-ink";
 
 /** Account page: turn two-step sign-in (an authenticator app code after the password) on or off. */
 export function TwoStepPanel({ enabled }: { enabled: boolean }) {

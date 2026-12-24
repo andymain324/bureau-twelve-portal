@@ -3,7 +3,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { authButton, authField } from "../AuthShell";
 
 type Stage = "checking" | "form" | "expired" | "saving";
@@ -24,6 +24,7 @@ export function SetPassword() {
   const [stage, setStage] = useState<Stage>("checking");
   const [kind, setKind] = useState<Kind>("invite");
   const [error, setError] = useState<string | null>(null);
+  const linkRef = useRef<{ token_hash: string; type: "invite" | "recovery" } | null>(null);
 
   useEffect(() => {
     const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -45,8 +46,9 @@ export function SetPassword() {
         });
         ok = !error;
       } else if (query.get("token_hash") && type) {
-        const { error } = await supabase.auth.verifyOtp({ token_hash: query.get("token_hash")!, type: type as "invite" | "recovery" });
-        ok = !error;
+        // Used only when the form is sent, so email scanners that open links can't use it up first.
+        linkRef.current = { token_hash: query.get("token_hash")!, type: type as "invite" | "recovery" };
+        ok = true;
       } else if (query.get("code")) {
         const { error } = await supabase.auth.exchangeCodeForSession(query.get("code")!);
         ok = !error;
@@ -68,6 +70,11 @@ export function SetPassword() {
     if (password !== confirm) return setError("The two passwords don’t match.");
     setError(null);
     setStage("saving");
+    if (linkRef.current) {
+      const { error: used } = await supabase.auth.verifyOtp(linkRef.current);
+      if (used) return setStage("expired");
+      linkRef.current = null;
+    }
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
       setStage("form");
@@ -77,7 +84,7 @@ export function SetPassword() {
     router.refresh();
   }
 
-  if (stage === "checking") return <p className="text-center font-serif italic text-cream-50/60">One moment…</p>;
+  if (stage === "checking") return <p className="text-center font-serif italic text-cream-50/75">One moment…</p>;
 
   if (stage === "expired") {
     return (
@@ -106,7 +113,7 @@ export function SetPassword() {
       <label className="block">
         <span className="eyebrow !text-brass-300">New password</span>
         <input name="password" type="password" autoComplete="new-password" required minLength={MIN} className={authField} />
-        <span className="mt-1 block text-xs text-cream-50/40">At least {MIN} characters.</span>
+        <span className="mt-1 block text-xs text-cream-50/75">At least {MIN} characters.</span>
       </label>
       <label className="block">
         <span className="eyebrow !text-brass-300">Confirm password</span>

@@ -17,7 +17,7 @@ import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { TaskList } from "@/components/admin/TaskList";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
 import { collectionTotal, latestEstimate, latestValuation, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
-import { formatDate, formatLastSeen, formatMoney } from "@/lib/format";
+import { formatDate, formatLastSeen, formatMoney, invitationLine } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
   CONTACT_TYPE_LABEL,
@@ -27,6 +27,7 @@ import {
   twelveNumber,
   type AdminTask,
   type ContactRequest,
+  type Invitation,
   type Profile,
   type Recommendation,
   type TradeEstimate,
@@ -126,12 +127,19 @@ export default async function AdminClientPage({
   const { total } = collectionTotal(watches);
   const { data: twelveRows } = await supabase.from("profiles").select("member_number").eq("tier", "the_twelve").neq("id", id);
   const twelveTaken = (twelveRows ?? []).map((r) => r.member_number as number).filter(Boolean);
+  const { data: inviteRows } = await supabase
+    .from("invitations")
+    .select("client_id, sent_at, expires_at, accepted_at, by_client")
+    .eq("client_id", id)
+    .order("sent_at", { ascending: false })
+    .limit(1);
+  const waiting = invitationLine(c.last_seen_at, (inviteRows as Invitation[] | null)?.[0]);
   const profileProblem = (await searchParams).profile;
 
   return (
     <div className="space-y-10">
       <div>
-        <Link href="/admin" className="text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">← All clients</Link>
+        <Link href="/admin" className="text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 hover:text-ink">← All clients</Link>
         {profileProblem && (
           <p className="mt-4 border-l-2 border-red-800/60 bg-cream-50 px-5 py-3 text-sm text-ink">
             {profileProblem === "twelve_full"
@@ -150,7 +158,7 @@ export default async function AdminClientPage({
           <p className="mt-4 border-l-2 border-brass-400 bg-cream-50 px-5 py-3 text-sm text-ink">
             {invited === "partial"
               ? `Invitation sent to ${c.email}. Some details could not be saved (for example, The Twelve may be full); please check them below.`
-              : `Invitation sent to ${c.email}. They’ll choose their own password from the email.`}
+              : `Invitation sent to ${c.email}. The link is open for one week. If it lapses, they can request a new one themselves.`}
           </p>
         )}
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
@@ -162,8 +170,8 @@ export default async function AdminClientPage({
             </div>
             <h1 className="mt-1 text-[2.6rem] text-ink">{c.full_name || c.email}</h1>
             <p className="mt-1 text-sm text-ink-soft">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
-            <p className="mt-1 text-xs text-ink-soft">Last seen: {formatLastSeen(c.last_seen_at)}</p>
-            {!c.archived_at && (
+            <p className="mt-1 text-xs text-ink-soft">{waiting ?? `Last seen: ${formatLastSeen(c.last_seen_at)}`}</p>
+            {!c.archived_at && waiting && (
               <div className="mt-4">
               <ActionButton action={A.resendInvite.bind(null, id)} label="Resend invitation" busyLabel="Sending…" doneLabel="Invitation sent again." />
               </div>
@@ -172,7 +180,7 @@ export default async function AdminClientPage({
           <div className="text-right">
             <div className="eyebrow">Estimated collection value</div>
             <div className="mt-1 font-serif text-4xl tabular-nums text-ink">{formatMoney(total)}</div>
-            <div className="mt-3 text-[0.65rem] tracking-[0.2em] uppercase">
+            <div className="mt-3 text-[0.72rem] tracking-[0.2em] uppercase">
               <span className="text-ink-soft">Collection schedule PDF: </span>
               <a href={`/admin/clients/${id}/schedule`} download className="text-brass-600 hover:text-ink">Client copy</a>
               <span className="text-ink-soft"> · </span>
@@ -254,7 +262,7 @@ export default async function AdminClientPage({
                     <p className="text-sm text-ink-soft">
                       {[w.reference && `Ref. ${w.reference}`, w.year, w.condition, w.includes].filter(Boolean).join(" · ")}
                     </p>
-                    {w.specs && <p className="mt-1 text-xs text-ink-soft/80">{w.specs}</p>}
+                    {w.specs && <p className="mt-1 text-xs text-ink-soft">{w.specs}</p>}
                     <p className="mt-1 text-xs text-ink-soft">
                       Serial {p?.serial ?? "—"} · Bought {formatDate(w.purchase_date)} for {formatMoney(p?.purchase_price)}
                     </p>
@@ -262,7 +270,7 @@ export default async function AdminClientPage({
                   <div className="text-right">
                     <div className="font-serif text-2xl tabular-nums text-ink">{formatMoney(latest?.estimated_value)}</div>
                     <div className="text-xs text-ink-soft">{latest ? formatDate(latest.valued_on) : "No valuation"}</div>
-                    <div className="mt-2 inline-block border hairline px-3 py-1 text-[0.62rem] tracking-[0.2em] uppercase text-brass-600">
+                    <div className="mt-2 inline-block border hairline px-3 py-1 text-[0.72rem] tracking-[0.2em] uppercase text-brass-600">
                       Client says: {SIGNAL_LABEL[w.signals?.status ?? "keep"]}
                     </div>
                   </div>

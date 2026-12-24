@@ -26,7 +26,7 @@ export function InterestButton({ pieceId, sent: alreadySent = false, compact = f
             else setSent(true);
           })
         }
-        className={`${compact ? "px-5 py-2.5 text-[0.6rem]" : "px-7 py-3 text-[0.68rem]"} bg-forest-900 tracking-[0.24em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50`}
+        className={`${compact ? "whitespace-nowrap px-3 py-3 text-[0.7rem] max-sm:tracking-[0.08em] sm:px-5" : "px-7 py-3 text-[0.74rem]"} bg-forest-900 tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800 disabled:opacity-50`}
       >
         {busy ? "Sending…" : "I'm interested"}
       </button>

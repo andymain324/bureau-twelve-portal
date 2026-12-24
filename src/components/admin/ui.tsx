@@ -49,7 +49,7 @@ export function TextArea({ label, name, defaultValue, rows = 3, placeholder, req
 
 export function SaveButton({ children = "Save" }: { children?: React.ReactNode }) {
   return (
-    <button className="bg-forest-900 px-6 py-2.5 text-[0.65rem] tracking-[0.25em] uppercase text-brass-300 transition hover:bg-forest-800">
+    <button className="bg-forest-900 px-6 py-2.5 text-[0.72rem] tracking-[0.18em] uppercase text-brass-300 transition hover:bg-forest-800">
       {children}
     </button>
   );
@@ -71,7 +71,7 @@ export function Panel({ title, children, aside }: { title: string; children: Rea
 export function Disclosure({ summary, children, open }: { summary: string; children: React.ReactNode; open?: boolean }) {
   return (
     <details className="group" open={open}>
-      <summary className="cursor-pointer list-none text-[0.65rem] tracking-[0.22em] uppercase text-brass-600 hover:text-ink">
+      <summary className="cursor-pointer list-none text-[0.72rem] tracking-[0.18em] uppercase text-brass-600 hover:text-ink">
         <span className="group-open:hidden">{summary}</span>
         <span className="hidden group-open:inline">Close</span>
       </summary>
