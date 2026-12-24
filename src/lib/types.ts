@@ -68,6 +68,46 @@ export interface Watch {
   includes: string | null;
   specs: string | null;
   added_by_client: boolean;
+  /** Distinctions Andy has set himself. Null = worked out from the model and details. */
+  complications?: string[] | null;
+}
+
+/** One step of "Your record": pieces or estimated value. Written by the database. */
+export interface Milestone {
+  id: string;
+  client_id: string;
+  kind: "pieces" | "value";
+  threshold: number;
+  /** The watch that brought them there, if it is still in the collection. */
+  watch_id: string | null;
+  reached_at: string;
+  /** When the client closed the card announcing it. */
+  seen_at: string | null;
+}
+
+export type GrailStatus = "sought" | "trail" | "found";
+export type GrailDrawingStyle = "classic" | "chronograph" | "diver" | "gmt" | "calendar" | "rectangular";
+export type GrailDial = "blue" | "black" | "silver" | "green" | "champagne" | "brown" | "grey";
+export type GrailMetal = "steel" | "gold" | "rose";
+
+/** The one watch a client would wait for. The client names it; status and note are Andy's. */
+export interface Grail {
+  id: string;
+  client_id: string;
+  brand: string;
+  model: string;
+  reference: string | null;
+  status: GrailStatus;
+  andy_note: string | null;
+  note_on: string | null;
+  sought_since: string;
+  found_on: string | null;
+  watch_id: string | null;
+  wishlist_item_id: string | null;
+  drawing: GrailDrawingStyle | null;
+  dial: GrailDial | null;
+  metal: GrailMetal | null;
+  created_at: string;
 }
 
 /** Bureau Twelve Intelligence estimate (retail side; clients can read their own). */

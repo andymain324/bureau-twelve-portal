@@ -2,12 +2,18 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AskAndySetUp } from "@/components/AskAndySetUp";
 import { AvailableStrip } from "@/components/AvailableStrip";
+import { GrailBand, GrailInvitation } from "@/components/GrailBand";
+import { MilestoneCard } from "@/components/MilestoneCard";
+import { MilestoneDial, ValueSeal } from "@/components/MilestoneDial";
 import { Monogram } from "@/components/Monogram";
+import { RecordStrip } from "@/components/RecordStrip";
 import { WelcomeGuide } from "@/components/WelcomeGuide";
 import { WatchFrame } from "@/components/WatchFrame";
 import { requireClient } from "@/lib/auth";
 import { estimatedTotal, formatRange, liveOffer, marketEstimate, photoCrop, signFileUrls, totalBasis, WATCH_SELECT } from "@/lib/collection";
 import { formatMoney } from "@/lib/format";
+import { currentGrail } from "@/lib/grail";
+import { announcement } from "@/lib/milestones";
 import { createClient } from "@/lib/supabase/server";
 import {
   CONTACT_STATUS_LABEL,
@@ -15,6 +21,8 @@ import {
   TIER_LABEL,
   twelveNumber,
   type ContactRequest,
+  type Grail,
+  type Milestone,
   type Recommendation,
   type WatchWithDetails,
   type WishlistItem,
@@ -34,16 +42,20 @@ function SectionHead({ title, href, link }: { title: string; href: string; link:
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const profile = await requireClient();
   const supabase = await createClient();
-  const [watchRes, recRes, wishRes, reqRes] = await Promise.all([
+  const [watchRes, recRes, wishRes, reqRes, stoneRes, grailRes] = await Promise.all([
     supabase.from("watches").select(WATCH_SELECT).eq("client_id", profile.id).order("created_at", { ascending: true }),
     supabase.from("recommendations").select("*").eq("client_id", profile.id).order("created_at", { ascending: false }),
     supabase.from("wishlist_items").select("*").eq("client_id", profile.id).order("priority").order("created_at").limit(3),
     supabase.from("contact_requests").select("*").eq("client_id", profile.id).order("created_at", { ascending: false }).limit(3),
+    supabase.from("milestones").select("*").eq("client_id", profile.id),
+    supabase.from("grails").select("*").eq("client_id", profile.id),
   ]);
   const watches = (watchRes.data ?? []) as WatchWithDetails[];
   const recs = (recRes.data ?? []) as Recommendation[];
   const wishes = (wishRes.data ?? []) as WishlistItem[];
   const requests = (reqRes.data ?? []) as ContactRequest[];
+  const milestones = (stoneRes.data ?? []) as Milestone[];
+  const grail = currentGrail((grailRes.data ?? []) as Grail[]);
 
   const covers = watches.slice(0, 4).map((w) => {
     const f = w.watch_files.find((f) => f.kind === "photo");
@@ -60,6 +72,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const openRequests = requests.filter((r) => r.status !== "closed").length;
   const firstName = profile.full_name.split(" ")[0];
   const showGuide = !profile.welcomed_at || (await searchParams).tour === "1";
+  // One card for whatever is new in the record, once the first-visit guide is behind them.
+  const news = showGuide ? null : announcement(milestones, (id) => watches.find((w) => w.id === id)?.model ?? null);
   const newHere = !profile.welcomed_at || watches.length === 0;
   const greeting = newHere ? "Welcome" : "Welcome back";
 
@@ -91,6 +105,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           )}
         </dl>
       </section>
+
+      {news && (
+        <MilestoneCard key={news.ids.join()} ids={news.ids} title={news.title} text={news.text}>
+          {news.pieces ? <MilestoneDial pieces={news.pieces} className="w-full" /> : <ValueSeal figure={news.figure} className="w-full" />}
+        </MilestoneCard>
+      )}
 
       {/* Collection value + snapshot, or how to begin */}
       {watches.length === 0 ? (
@@ -162,7 +182,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </section>
       )}
 
-      {/* Selected / Wishlist / With Andy */}
+      {watches.length > 0 && <RecordStrip watches={watches} milestones={milestones} />}
+
+      {grail ? <GrailBand grail={grail} /> : !grailRes.error && <GrailInvitation />}
+
+      {/* Selected / Wishlist / Concierge */}
       <section className="grid gap-12 md:grid-cols-3">
         <div>
           <SectionHead title="Selected for you" href="/selected" link="View all" />

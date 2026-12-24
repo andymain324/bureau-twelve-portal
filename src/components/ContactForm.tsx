@@ -30,8 +30,8 @@ const CHOICES: { type: Choice; title: string; line: string; prompt: string; watc
   },
 ];
 
-export function ContactForm({ watches }: { watches: WatchOption[] }) {
-  const [choice, setChoice] = useState<Choice | null>(null);
+export function ContactForm({ watches, opening }: { watches: WatchOption[]; /** Opens "Ask a question" with these first words. */ opening?: string }) {
+  const [choice, setChoice] = useState<Choice | null>(opening ? "question" : null);
   const [state, action, pending] = useActionState<ContactState, FormData>(sendContactRequest, { error: null, sent: null });
   const [formKey, setFormKey] = useState(0);
   useEffect(() => {
@@ -98,7 +98,7 @@ export function ContactForm({ watches }: { watches: WatchOption[] }) {
           )}
           <label className="mt-6 block">
             <span className="eyebrow">Your message</span>
-            <textarea name="message" required rows={5} maxLength={5000} placeholder={active.prompt} className={inputClass} />
+            <textarea name="message" required rows={5} maxLength={5000} placeholder={active.prompt} defaultValue={active.type === "question" ? opening : undefined} autoFocus={Boolean(opening)} className={inputClass} />
           </label>
           {state.error && <p className="mt-4 text-sm text-red-800">{state.error}</p>}
           <div className="mt-8 flex items-center gap-6">

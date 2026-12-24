@@ -8,6 +8,14 @@ export function formatDate(d: string | null | undefined) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+/** "March 2026". */
+export const formatMonth = (d: string) =>
+  new Date(d.length === 10 ? `${d}T00:00:00Z` : d).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "22 December". */
+export const formatDay = (d: string) =>
+  new Date(d.length === 10 ? `${d}T00:00:00Z` : d).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+
 /** "Today", "Yesterday", "5 days ago", then a date. For Andy's "Last seen". */
 export function formatLastSeen(ts: string | null | undefined, now = new Date()) {
   if (!ts) return "Not yet signed in";
