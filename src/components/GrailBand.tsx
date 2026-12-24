@@ -17,7 +17,7 @@ export function GrailBand({ grail: g, page = false }: { grail: Grail; page?: boo
   const long = g.model.length > 22;
   const Title = page ? "h1" : "h2";
   return (
-    <section className={`${FULL_BLEED} bg-forest-950 text-cream-50`}>
+    <section className={`${FULL_BLEED} overflow-hidden bg-forest-950 text-cream-50`}>
       <div className="mx-auto grid max-w-6xl items-center px-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-14 lg:px-10">
         <div className="order-2 pb-16 md:order-1 md:py-16">
           <div className="eyebrow !text-brass-400">Your Grail</div>
@@ -74,11 +74,11 @@ export function GrailBand({ grail: g, page = false }: { grail: Grail; page?: boo
             )}
           </div>
         </div>
-        <div className={`relative order-1 h-[25rem] self-stretch overflow-hidden md:order-2 md:h-auto ${page ? "md:min-h-[42rem]" : "md:min-h-[39rem]"}`}>
+        <div className={`relative order-1 h-[25rem] self-stretch overflow-hidden md:order-2 md:overflow-visible md:h-auto ${page ? "md:min-h-[42rem]" : "md:min-h-[39rem]"}`}>
           <GrailDrawing
             {...grailLook(g)}
             found={found}
-            className="absolute left-1/2 top-1/2 w-[20rem] max-w-none -translate-x-1/2 -translate-y-1/2 [mask-image:linear-gradient(#000_78%,transparent_88%)] md:w-[22rem] md:[mask-image:none] lg:w-[28rem]"
+            className="absolute left-1/2 top-1/2 w-[20rem] max-w-none -translate-x-1/2 -translate-y-1/2 [mask-image:linear-gradient(#000_78%,transparent_88%)] md:left-0 md:w-[28rem] md:translate-x-0 md:[mask-image:none] lg:left-1/2 lg:-translate-x-1/2"
           />
         </div>
       </div>
