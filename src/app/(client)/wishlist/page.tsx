@@ -1,21 +1,29 @@
+import Link from "next/link";
+import { MakeGrailButton } from "@/components/GrailForm";
 import { RemoveWishButton } from "@/components/RemoveWishButton";
 import { WishForm } from "@/components/WishForm";
 import { WishPhoto } from "@/components/WishPhoto";
 import { signFileUrls } from "@/lib/collection";
 import { requireClient } from "@/lib/auth";
 import { formatDate, formatMoney } from "@/lib/format";
+import { currentGrail } from "@/lib/grail";
 import { createClient } from "@/lib/supabase/server";
-import { PRIORITY_LABEL, type WishlistItem } from "@/lib/types";
+import { PRIORITY_LABEL, type Grail, type WishlistItem } from "@/lib/types";
 
 export default async function WishlistPage() {
   const profile = await requireClient();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("wishlist_items")
-    .select("*")
-    .eq("client_id", profile.id)
-    .order("priority", { ascending: true })
-    .order("created_at", { ascending: false });
+  const [{ data }, grailRes] = await Promise.all([
+    supabase
+      .from("wishlist_items")
+      .select("*")
+      .eq("client_id", profile.id)
+      .order("priority", { ascending: true })
+      .order("created_at", { ascending: false }),
+    supabase.from("grails").select("*").eq("client_id", profile.id),
+  ]);
+  const grail = currentGrail((grailRes.data ?? []) as Grail[]);
+  const canChoose = !grailRes.error && grail?.status !== "trail";
   const items = (data ?? []) as WishlistItem[];
   const photos = await signFileUrls(supabase, items.flatMap((w) => (w.photo_path ? [w.photo_path] : [])), "wishlist-photos");
 
@@ -24,6 +32,15 @@ export default async function WishlistPage() {
       <section className="mb-14">
         <div className="eyebrow">My Wishlist</div>
         <h1 className="mt-2 text-[2.6rem] leading-tight text-ink">The pieces you&rsquo;re waiting for.</h1>
+        {!grailRes.error && (
+          <Link href="/wishlist/grail" className="mt-6 flex items-end justify-between gap-x-8 border-y sm:items-baseline hairline py-4 hover:bg-cream-50">
+            <span>
+              <span className="eyebrow mr-4 block sm:inline">Your Grail</span>
+              <span className="font-serif text-lg text-ink">{grail ? `${grail.brand} ${grail.model}` : "Which watch would you wait for?"}</span>
+            </span>
+            <span className="shrink-0 text-[0.72rem] tracking-[0.18em] uppercase text-brass-600">{grail ? "View" : "Name it"}</span>
+          </Link>
+        )}
       </section>
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -57,7 +74,14 @@ export default async function WishlistPage() {
                       <span className={w.priority === 1 ? "text-brass-600" : ""}>{PRIORITY_LABEL[w.priority]} priority</span>
                       {" · "}Added {formatDate(w.created_at)}
                     </span>
-                    <RemoveWishButton id={w.id} />
+                    <span className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                      {grail?.wishlist_item_id === w.id ? (
+                        <span className="py-1 text-[0.72rem] tracking-[0.18em] uppercase text-forest-800">Your Grail</span>
+                      ) : (
+                        canChoose && <MakeGrailButton wishId={w.id} />
+                      )}
+                      <RemoveWishButton id={w.id} />
+                    </span>
                   </div>
                   </div>
                 </li>

@@ -14,7 +14,7 @@ const NAV: NavItem[] = [
 export default async function ClientLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireClient();
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <SiteHeader home="/" nav={NAV} name={profile.full_name || profile.email} account="/account" />
       <main className="mx-auto max-w-6xl px-6 py-12 lg:px-10 lg:py-16">{children}</main>
       <footer className="mx-auto max-w-6xl px-6 pb-12 lg:px-10">

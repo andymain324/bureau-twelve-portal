@@ -14,10 +14,13 @@ import { ReferenceLookupButton } from "@/components/ReferenceLookupButton";
 import { WatchOptionSelects } from "@/components/WatchOptionSelects";
 import { RecommendationForm } from "@/components/admin/RecommendationForm";
 import { emailConfigured } from "@/lib/notify";
+import { GrailPanel } from "@/components/admin/GrailPanel";
+import { RecordPanel } from "@/components/admin/RecordPanel";
 import { RequestStatusForm } from "@/components/admin/RequestStatusForm";
 import { TaskList } from "@/components/admin/TaskList";
 import { adminInput, Disclosure, Field, Panel, SaveButton, TextArea } from "@/components/admin/ui";
 import { estimatedTotal, formatRange, latestEstimate, marketEstimate, photoCrop, signFileUrls, sortedValuations, WATCH_SELECT } from "@/lib/collection";
+import { DISTINCTIONS, watchDistinctions } from "@/lib/distinctions";
 import { formatDate, formatLastSeen, formatMoney, invitationLine } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -28,7 +31,9 @@ import {
   twelveNumber,
   type AdminTask,
   type ContactRequest,
+  type Grail,
   type Invitation,
+  type Milestone,
   type Profile,
   type Recommendation,
   type TradeEstimate,
@@ -51,6 +56,21 @@ function WatchFields({ w, p }: { w?: WatchWithDetails; p?: Private }) {
       <WatchOptionSelects condition={w?.condition} includes={w?.includes} selectClass={adminInput} />
       <Field label="Serial · admin only" name="serial" defaultValue={p?.serial} />
       <Field label="Purchase price · admin only" name="purchase_price" defaultValue={p?.purchase_price} placeholder="USD" />
+      {w && (
+        <fieldset className="sm:col-span-3">
+          <legend className="eyebrow">Distinctions · on the client&rsquo;s record</legend>
+          {/* What the description says now. If Andy leaves the ticks alone, they keep following it. */}
+          <input type="hidden" name="complications_auto" value={w.complications ? "set-by-andy" : [...watchDistinctions(w)].sort().join()} />
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2.5 text-sm">
+            {DISTINCTIONS.map((d) => (
+              <label key={d.key} className="flex items-center gap-2">
+                <input type="checkbox" name="complication" value={d.key} defaultChecked={watchDistinctions(w).includes(d.key)} />
+                {d.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
     </div>
   );
 }
@@ -100,13 +120,15 @@ export default async function AdminClientPage({
   if (!profileRow) notFound();
   const c = profileRow as Profile;
 
-  const [{ data: noteRow }, { data: watchRows }, { data: wishRows }, { data: recRows }, { data: reqRows }, { data: taskRows }] = await Promise.all([
+  const [{ data: noteRow }, { data: watchRows }, { data: wishRows }, { data: recRows }, { data: reqRows }, { data: taskRows }, { data: grailRows }, { data: stoneRows }] = await Promise.all([
     supabase.from("client_notes").select("notes").eq("client_id", id).maybeSingle(),
     supabase.from("watches").select(WATCH_SELECT).eq("client_id", id).order("created_at"),
     supabase.from("wishlist_items").select("*").eq("client_id", id).order("priority").order("created_at"),
     supabase.from("recommendations").select("*").eq("client_id", id).order("created_at", { ascending: false }),
     supabase.from("contact_requests").select("*").eq("client_id", id).order("created_at", { ascending: false }),
     supabase.from("admin_tasks").select("*").eq("client_id", id).order("created_at"),
+    supabase.from("grails").select("*").eq("client_id", id).order("created_at"),
+    supabase.from("milestones").select("*").eq("client_id", id).order("threshold"),
   ]);
   const tasks = (taskRows ?? []) as AdminTask[];
   const watches = (watchRows ?? []) as WatchWithDetails[];
@@ -231,6 +253,14 @@ export default async function AdminClientPage({
           emptyText="No open tasks for this client."
         />
       </Panel>
+
+      <GrailPanel
+        clientId={id}
+        firstName={firstName}
+        grails={(grailRows ?? []) as Grail[]}
+        watches={watches.map((w) => ({ id: w.id, label: `${w.brand} ${w.model}` }))}
+        canEmail={canEmail}
+      />
 
       <Panel
         title="Collection"
@@ -421,6 +451,8 @@ export default async function AdminClientPage({
           </Disclosure>
         </div>
       </Panel>
+
+      <RecordPanel clientId={id} watches={watches} milestones={(stoneRows ?? []) as Milestone[]} total={total} />
 
       <div className="grid gap-10 xl:grid-cols-2">
         <Panel title="Wishlist">

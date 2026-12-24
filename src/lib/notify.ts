@@ -5,7 +5,7 @@ import "server-only";
 // RESEND_API_KEY from Vercel. Deliberately discreet: the email never contains a price, a
 // description of the piece or any other detail; it only invites them to sign in.
 
-export type NoticeKind = "recommendation" | "cash_offer";
+export type NoticeKind = "recommendation" | "cash_offer" | "grail";
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://clients.bureautwelve.com").replace(/\/$/, "");
 const FROM = process.env.NOTIFY_FROM || "Bureau Twelve <no-reply@bureautwelve.com>";
@@ -26,6 +26,14 @@ const COPY: Record<NoticeKind, { subject: string; preheader: string; heading: st
     body: "We&rsquo;ve posted a firm cash offer on one of your pieces. It is paid immediately, with no fees and no waiting for a buyer. The details, and how long the offer stands, are in your suite.",
     button: "View my collection",
     path: "/collection",
+  },
+  grail: {
+    subject: "A note about your Grail",
+    preheader: "There is news of the watch you are waiting for.",
+    heading: "A note about your Grail",
+    body: "We&rsquo;ve left you a note about the watch you are waiting for. It is in your suite when you have a moment.",
+    button: "Read the note",
+    path: "/wishlist/grail",
   },
 };
 
